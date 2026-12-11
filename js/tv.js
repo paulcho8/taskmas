@@ -24,6 +24,38 @@ const esc = (s) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ── QR code ────────────────────────────────────────────── */
+/* Wi-Fi card on the check-in view. Config comes from this browser's own
+   localStorage (set it by opening wifi.html once in the TV browser) — the
+   password never leaves this device. */
+let wifiPayloadShown = "";
+function renderWifiCard() {
+  let cfg = null;
+  try { cfg = JSON.parse(localStorage.getItem("taskmas:wifiCard")); } catch (_) {}
+  const card = $("wifi-card");
+  const col = document.querySelector(".qr-col");
+  if (!cfg || !cfg.ssid || !cfg.ssid.trim()) {
+    card.hidden = true;
+    col?.classList.remove("with-wifi");
+    wifiPayloadShown = "";
+    return;
+  }
+  col?.classList.add("with-wifi");
+  const escW = (s) => String(s).replace(/([\\;,:"'])/g, "\\$1");
+  const payload = cfg.sec === "nopass"
+    ? `WIFI:T:nopass;S:${escW(cfg.ssid)};;`
+    : `WIFI:T:${cfg.sec || "WPA"};S:${escW(cfg.ssid)};P:${escW(cfg.pass || "")};;`;
+  if (payload !== wifiPayloadShown) {
+    $("qr-wifi").innerHTML = "";
+    new QRCode($("qr-wifi"), { text: payload, width: 112, height: 112, correctLevel: QRCode.CorrectLevel.M });
+    wifiPayloadShown = payload;
+  }
+  $("wifi-ssid").textContent =
+    cfg.ssid + (cfg.showpw === "yes" && cfg.sec !== "nopass" && cfg.pass ? ` · ${cfg.pass}` : "");
+  card.hidden = false;
+}
+renderWifiCard();
+addEventListener("storage", (e) => { if (e.key === "taskmas:wifiCard") renderWifiCard(); });
+
 const guestUrl = new URL("guest.html", location.href.split("?")[0]).href;
 new QRCode($("qr"), { text: guestUrl, width: 210, height: 210, correctLevel: QRCode.CorrectLevel.M });
 new QRCode($("qr2"), { text: guestUrl, width: 108, height: 108, correctLevel: QRCode.CorrectLevel.M });
