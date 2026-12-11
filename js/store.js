@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS = {
   partyName: "Friendsmas 2026",
   phase: "playing", // 'playing' | 'review' | 'guessing' | 'final'
   reviewIndex: 0, // which case is on the TV during the review round
+  tvView: "auto", // 'auto' rotation | 'checkin' | 'board' pinned by the host
   rotationSec: 300, // how long the TV stays on the check-in view
   boardSec: 60, // how long the TV stays on the leaderboard view
   musicMode: "spotify", // 'spotify' | 'youtube' | 'off'

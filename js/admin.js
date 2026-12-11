@@ -151,6 +151,14 @@ function render() {
       <span style="flex:1"></span>
       ${phaseButtons}
     </div>
+    ${phase === "playing" ? `
+    <div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+      <span style="color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.5px">📺 TV SHOWS</span>
+      <button class="btn ${ (settings.tvView||"auto")==="auto" ? "" : "secondary"} mini" id="tv-auto">Auto-rotate</button>
+      <button class="btn ${ settings.tvView==="checkin" ? "" : "secondary"} mini" id="tv-checkin">Check-in wall</button>
+      <button class="btn ${ settings.tvView==="board" ? "" : "secondary"} mini" id="tv-board">Leaderboard</button>
+      <span style="color:var(--faint);font-size:12px">pinned views stay until you change them</span>
+    </div>` : ""}
     <div class="addrow">
       <input id="new-name" placeholder="Guest name…" data-focus-key="new-name" />
       <button class="btn" id="add">+ Add guest</button>
@@ -225,6 +233,10 @@ function currentTasks() { return guests.map((g) => g.task); }
 
 function wire() {
   const $ = (id) => document.getElementById(id);
+
+  $("tv-auto")?.addEventListener("click", () => store.updateSettings({ tvView: "auto" }));
+  $("tv-checkin")?.addEventListener("click", () => store.updateSettings({ tvView: "checkin" }));
+  $("tv-board")?.addEventListener("click", () => store.updateSettings({ tvView: "board" }));
 
   $("ph-review")?.addEventListener("click", async () => {
     if (!confirm("End the mission game and start the REVIEW round? The TV walks through each player's claimed points (missions stay hidden) so the table can dispute them. New claims are frozen."))

@@ -189,6 +189,16 @@ setInterval(() => {
     $("ring-prog").style.strokeDashoffset = 0;
     return;
   }
+  // host can pin a view from the admin panel — the phone is the remote
+  const pin = settings.tvView || "auto";
+  if (pin !== "auto") {
+    if (view !== pin) setView(pin);
+    $("next-view-label").textContent = "Host controlled";
+    $("countdown").textContent = "—";
+    $("ring-prog").style.strokeDashoffset = 0;
+    $("qr-mini").hidden = view !== "board";
+    return;
+  }
   // keep label + QR visibility honest even when the phase or durations
   // changed without a view flip (e.g. Resume missions from the endgame)
   $("next-view-label").textContent = view === "checkin" ? "Leaderboard in" : "Check-in in";
