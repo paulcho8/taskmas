@@ -1,4 +1,4 @@
-import { getStore, points } from "./store.js";
+import { getStore, points, guessPoints, totalPoints } from "./store.js";
 import { startSnow } from "./snow.js";
 import { isDemo } from "./config.js";
 import * as spotify from "./spotify.js";
@@ -49,9 +49,12 @@ function renderTree() {
 }
 
 /* ─────────── leaderboard ─────────── */
+const phase = () => settings.phase || "playing";
+const score = (g) => totalPoints(g, guests, phase());
+
 function ranked() {
   return [...guests].sort(
-    (a, b) => points(b) - points(a) || a.name.localeCompare(b.name)
+    (a, b) => score(b) - score(a) || a.name.localeCompare(b.name)
   );
 }
 
@@ -73,6 +76,12 @@ function snapshotRanks() {
 }
 
 function renderBoard() {
+  const ph = phase();
+  $("board-eyebrow").textContent =
+    ph === "guessing" ? "Guessing round" : ph === "final" ? "Final results" : "Standings";
+  $("board-title").textContent =
+    ph === "guessing" ? "Lock in your guesses!" : ph === "final" ? "The Final Tally" : "The Leaderboard";
+
   const list = ranked();
   const board = $("board");
   if (!list.length) {
@@ -87,17 +96,24 @@ function renderBoard() {
       if (mv === "new") moveHtml = `<span class="move new">NEW</span>`;
       else if (mv.startsWith("up")) moveHtml = `<span class="move up">▲ ${mv.split(":")[1]}</span>`;
       else if (mv.startsWith("down")) moveHtml = `<span class="move down">▼ ${mv.split(":")[1]}</span>`;
-      const cls = idx === 0 && points(g) > 0 ? "first" : idx === list.length - 1 && list.length > 1 ? "last" : "";
+      const cls = idx === 0 && score(g) > 0 ? "first" : idx === list.length - 1 && list.length > 1 ? "last" : "";
       const medal = cls === "first" ? "👑 " : cls === "last" ? "💀 " : "";
-      const pts = points(g);
+      const pts = score(g);
+      const detail =
+        ph === "final"
+          ? `${points(g)} + ${guessPoints(g, guests)}🎯`
+          : `PT${pts === 1 ? "" : "S"}`;
       return `<div class="board-row ${cls}">
         <span class="rank">No. ${idx + 1}</span>${moveHtml}
         <span class="bname">${medal}${esc(g.name)}${g.checkedIn ? "" : `<small>awaiting arrival</small>`}</span>
-        <span class="pts">${pts}<small>PT${pts === 1 ? "" : "S"}</small></span>
+        <span class="pts">${pts}<small>${detail}</small></span>
       </div>`;
     })
     .join("");
-  $("board-foot").innerHTML = `<b>The stakes —</b> ${esc(settings.punishment || "")}`;
+  $("board-foot").innerHTML =
+    ph === "guessing"
+      ? `🎯 Open your mission page and match every guest to the mission you think they had — <b>+1 point per correct guess</b>. Results reveal soon…`
+      : `<b>The stakes —</b> ${esc(settings.punishment || "")}`;
 }
 
 /* ─────────── view rotation ─────────── */
@@ -115,6 +131,14 @@ function setView(v) {
 }
 
 setInterval(() => {
+  // endgame pins the leaderboard: no rotation, no countdown
+  if (phase() !== "playing") {
+    if (view !== "board") setView("board");
+    $("next-view-label").textContent = phase() === "guessing" ? "Guessing round" : "Final results";
+    $("countdown").textContent = "—";
+    $("ring-prog").style.strokeDashoffset = 0;
+    return;
+  }
   const total = (settings.rotationSec || 300) * 1000;
   const left = switchAt - Date.now();
   if (left <= 0) {

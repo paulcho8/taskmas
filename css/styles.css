@@ -150,6 +150,30 @@ body.has-demo { padding-top: 32px; }
 .victim.claimed { border-color: #cfe0d2; color: #4e7d5f; background: #f1f7f1; box-shadow: none; }
 .victim.claimed::after { content: " ✓"; }
 
+/* guessing round + final results */
+.guess-list { display: flex; flex-direction: column; gap: 11px; margin-top: 14px; }
+.guess-row { background: #fff; border: 1px solid var(--hairline); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-sm); }
+.guess-row.done { border-color: #cfe0d2; background: #fbfdfb; }
+.guess-row .gr-name { font-weight: 800; font-size: 15px; margin-bottom: 8px; }
+.guess-row.done .gr-name::after { content: " ✓"; color: #3e7d58; }
+.guess-row select {
+  width: 100%; background: #faf9f5; border: 1px solid var(--hairline); border-radius: 10px;
+  padding: 10px 11px; font-size: 13px; color: var(--ink);
+}
+.guess-row select:focus { outline: none; border-color: var(--gold); }
+.result-row { background: #fff; border: 1px solid var(--hairline); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow-sm); }
+.result-row.right { border-color: #cfe0d2; background: #f6faf6; }
+.result-row.wrong { border-color: #ecd3cf; }
+.result-row .rr-head { font-weight: 800; font-size: 14.5px; }
+.result-row.right .rr-head { color: #3e7d58; }
+.result-row.wrong .rr-head { color: var(--red); }
+.result-row .rr-task { font-size: 13px; color: var(--ink); margin-top: 5px; line-height: 1.45; }
+.result-row .rr-guess { font-size: 12px; color: var(--faint); margin-top: 4px; font-style: italic; }
+.mini-row { display: flex; justify-content: space-between; padding: 7px 4px; font-size: 14.5px; border-bottom: 1px solid var(--hairline); }
+.mini-row:last-child { border-bottom: none; }
+.mini-row.me { font-weight: 800; color: var(--gold-deep); }
+.mini-row b { font-family: var(--serif); }
+
 .switch-link { display: block; text-align: center; margin-top: 40px; color: var(--faint); font-size: 12.5px; }
 .switch-link a { color: var(--faint); }
 

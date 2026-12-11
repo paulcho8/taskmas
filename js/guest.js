@@ -1,4 +1,4 @@
-import { getStore, points } from "./store.js";
+import { getStore, points, guessPoints, totalPoints } from "./store.js";
 import { startSnow } from "./snow.js";
 import { isDemo } from "./config.js";
 
@@ -32,8 +32,11 @@ let hideTimer = null;
 
 function render() {
   const my = me();
-  if (my) renderMission(my);
-  else if (confirmTarget && guests.some((g) => g.id === confirmTarget.id && !g.checkedIn))
+  if (my) {
+    if (settings.phase === "guessing") renderGuessing(my);
+    else if (settings.phase === "final") renderFinal(my);
+    else renderMission(my);
+  } else if (confirmTarget && guests.some((g) => g.id === confirmTarget.id && !g.checkedIn))
     renderConfirm(guests.find((g) => g.id === confirmTarget.id));
   else renderEnterInitials();
 }
@@ -122,6 +125,8 @@ function renderConfirm(g) {
 /* ── mission screen ─────────────────────────────────────── */
 function renderMission(my) {
   subtitle.textContent = `Welcome, ${my.name}`;
+  guessDraft = null;
+  saveMsg = "";
   const myPts = points(my);
   const rank =
     [...guests].sort((a, b) => points(b) - points(a)).findIndex((g) => g.id === my.id) + 1;
@@ -197,6 +202,116 @@ function renderMission(my) {
       }
     );
   });
+}
+
+/* ── endgame: guessing round ────────────────────────────── */
+let guessDraft = null; // local edits survive remote re-renders until saved
+let saveMsg = "";
+
+function renderGuessing(my) {
+  subtitle.textContent = "The game is over — time to guess!";
+  if (!guessDraft) guessDraft = { ...(my.guesses || {}) };
+
+  const targets = guests
+    .filter((g) => g.id !== my.id && g.checkedIn)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const taskOptions = [...new Set(guests.filter((g) => g.checkedIn).map((g) => g.task))].sort();
+
+  const rows = targets.map((t) => {
+    const chosen = guessDraft[t.id] || "";
+    const opts = taskOptions
+      .map((task) => `<option value="${esc(task)}" ${task === chosen ? "selected" : ""}>${esc(task)}</option>`)
+      .join("");
+    return `<div class="guess-row ${chosen ? "done" : ""}">
+      <div class="gr-name">${esc(t.name)}</div>
+      <select data-target="${t.id}">
+        <option value="">— pick their mission —</option>${opts}
+      </select>
+    </div>`;
+  }).join("");
+
+  const picked = targets.filter((t) => guessDraft[t.id]).length;
+
+  screen.innerHTML = `
+    <div class="card" style="padding:20px 22px">
+      <div class="eyebrow">Guessing round</div>
+      <p style="color:var(--muted);font-size:14px;line-height:1.6;margin:8px 0 0">
+        Everyone had a secret mission all night. Match each guest to the mission
+        you think they had — <b>+1 point per correct guess</b>, added to your score
+        at the reveal. You can change your picks until the host reveals results.</p>
+    </div>
+    <div class="guess-list">${rows || `<p style="color:var(--muted)">No other players to guess.</p>`}</div>
+    <button class="btn gold" id="save-guesses" style="width:100%;margin-top:16px">
+      Save my guesses (${picked}/${targets.length})</button>
+    <div style="text-align:center;color:#3e7d58;font-weight:700;font-size:13.5px;min-height:20px;margin-top:10px">${esc(saveMsg)}</div>
+    <div class="punish" style="margin-top:6px"><b>The stakes —</b> ${esc(settings.punishment || "")}</div>`;
+
+  screen.querySelectorAll(".guess-row select").forEach((sel) =>
+    sel.addEventListener("change", () => {
+      if (sel.value) guessDraft[sel.dataset.target] = sel.value;
+      else delete guessDraft[sel.dataset.target];
+      saveMsg = "";
+      render();
+    })
+  );
+  document.getElementById("save-guesses").addEventListener("click", async () => {
+    await store.updateGuest(my.id, { guesses: { ...guessDraft } });
+    saveMsg = "Guesses saved ✓ (you can still change them)";
+    window.confetti?.({ particleCount: 70, spread: 70, origin: { y: 0.7 }, colors: ["#b08a3c", "#ffffff", "#234b35"] });
+    render();
+  });
+}
+
+/* ── endgame: final results ─────────────────────────────── */
+function renderFinal(my) {
+  subtitle.textContent = "Final results 🏁";
+  guessDraft = null;
+  saveMsg = "";
+
+  const players = guests.filter((g) => g.checkedIn);
+  const standings = [...players].sort(
+    (a, b) => totalPoints(b, guests, "final") - totalPoints(a, guests, "final") || a.name.localeCompare(b.name)
+  );
+  const myRank = standings.findIndex((g) => g.id === my.id) + 1;
+  const gp = guessPoints(my, guests);
+  const loserIds = standings.length > 1
+    ? standings.filter((g) => totalPoints(g, guests, "final") === totalPoints(standings[standings.length - 1], guests, "final")).map((g) => g.id)
+    : [];
+
+  const guessResults = guests
+    .filter((g) => g.id !== my.id && g.checkedIn)
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((t) => {
+      const guess = (my.guesses || {})[t.id];
+      const right = guess && guess === t.task;
+      return `<div class="result-row ${right ? "right" : "wrong"}">
+        <div class="rr-head">${right ? "✓" : "✗"} ${esc(t.name)}</div>
+        <div class="rr-task">${esc(t.task)}</div>
+        ${guess && !right ? `<div class="rr-guess">you guessed: ${esc(guess)}</div>` : ""}
+        ${!guess ? `<div class="rr-guess">no guess</div>` : ""}
+      </div>`;
+    }).join("");
+
+  const board = standings.map((g, i) => {
+    const tp = totalPoints(g, guests, "final");
+    const tag = i === 0 ? "👑 " : loserIds.includes(g.id) ? "💀 " : "";
+    return `<div class="mini-row ${g.id === my.id ? "me" : ""}">
+      <span>${i + 1}. ${tag}${esc(g.name)}</span><b>${tp}</b></div>`;
+  }).join("");
+
+  screen.innerHTML = `
+    <div class="card" style="text-align:center;padding:26px 22px">
+      <div class="eyebrow">Your final score</div>
+      <div style="font-family:var(--serif);font-size:44px;font-weight:700;color:var(--gold-deep);margin:6px 0 2px">
+        ${totalPoints(my, guests, "final")}</div>
+      <div style="color:var(--muted);font-size:13.5px">
+        ${points(my)} mission pt${points(my) === 1 ? "" : "s"} + ${gp} correct guess${gp === 1 ? "" : "es"} · finishing <b>No. ${myRank}</b></div>
+    </div>
+    <div class="score-row"><h2>Standings</h2></div>
+    <div class="card" style="padding:14px 18px">${board || "—"}</div>
+    ${loserIds.includes(my.id) ? `<div class="punish" style="margin-top:14px"><b>Uh oh —</b> you're in last place. ${esc(settings.punishment || "")}</div>` : `<div class="punish" style="margin-top:14px"><b>The stakes —</b> ${esc(settings.punishment || "")}</div>`}
+    <div class="score-row"><h2>Your guesses</h2></div>
+    <div class="guess-list">${guessResults || `<p style="color:var(--muted)">No guesses.</p>`}</div>`;
 }
 
 /* ── confirm sheet ──────────────────────────────────────── */

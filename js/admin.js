@@ -1,4 +1,4 @@
-import { getStore, points } from "./store.js";
+import { getStore, points, localDemoData } from "./store.js";
 import { randomTask } from "./tasks.js";
 import { isDemo } from "./config.js";
 
@@ -77,6 +77,7 @@ function render() {
           <div class="gname"><input value="${esc(g.name)}" data-act="rename" data-id="${g.id}" data-focus-key="name-${g.id}" />
             ${dup ? `<span class="initials-tag dup" title="Duplicate name! Guests check in by first name — make these unique (e.g. add a last initial).">duplicate ⚠</span>` : ""}</div>
           <span class="tag ${g.checkedIn ? "in" : "out"}">${g.checkedIn ? "✓ checked in" : "not here"}</span>
+          ${(settings.phase || "playing") !== "playing" ? `<span class="tag ${Object.keys(g.guesses || {}).length ? "in" : "out"}">🎯 ${Object.keys(g.guesses || {}).length} guessed</span>` : ""}
           <span class="gpts">${pts} pt${pts === 1 ? "" : "s"}</span>
           <button class="btn secondary mini" data-act="togglein" data-id="${g.id}">${g.checkedIn ? "Un-check-in" : "Check in"}</button>
           <button class="btn secondary mini" data-act="reroll" data-id="${g.id}" title="New random task">🎲 New task</button>
@@ -95,12 +96,39 @@ function render() {
     })
     .join("");
 
+  const phase = settings.phase || "playing";
+  const phaseLabel = { playing: "Missions in progress", guessing: "Guessing round", final: "Final results revealed" }[phase];
+  const phaseButtons =
+    phase === "playing"
+      ? `<button class="btn gold" id="ph-end">🔔 End game — start guessing round</button>`
+      : phase === "guessing"
+        ? `<button class="btn gold" id="ph-final">🏁 Reveal final results</button>
+           <button class="btn secondary" id="ph-play">↩ Resume missions</button>`
+        : `<button class="btn secondary" id="ph-guess">↩ Reopen guessing</button>
+           <button class="btn secondary" id="ph-play">↩ Resume missions</button>`;
+
+  const demo = localDemoData();
+  const importCard =
+    !isDemo && guests.length === 0 && demo
+      ? `<div class="card" style="border-color:var(--gold);margin-bottom:16px">
+          <b>Found ${demo.guests.length} guest${demo.guests.length === 1 ? "" : "s"} saved in this browser from demo mode.</b>
+          <p style="color:var(--muted);font-size:13.5px;margin:6px 0 12px">Import them (tasks, check-ins and points included) into Firebase so every device sees them?</p>
+          <button class="btn" id="import-demo">⬆ Import demo data</button>
+        </div>`
+      : "";
+
   app.innerHTML = `
     <h1>Taskmas <span class="amp">Admin</span></h1>
     <p style="color:var(--muted);font-size:13.5px;margin:-14px 0 18px;line-height:1.55">
       Guests check in by typing their <b>first name</b> (case-insensitive) — add first names only,
       and keep them unique (duplicates get flagged red; add a last initial to tell two Alexes apart).
       Once a name is checked in it's locked; if someone loses access, hit <b>Un-check-in</b> and have them check in again.</p>
+    ${importCard}
+    <div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+      <span class="initials-tag" style="font-size:12px">${phaseLabel}</span>
+      <span style="flex:1"></span>
+      ${phaseButtons}
+    </div>
     <div class="addrow">
       <input id="new-name" placeholder="Guest name…" data-focus-key="new-name" />
       <button class="btn" id="add">+ Add guest</button>
@@ -164,6 +192,37 @@ function currentTasks() { return guests.map((g) => g.task); }
 
 function wire() {
   const $ = (id) => document.getElementById(id);
+
+  $("ph-end")?.addEventListener("click", async () => {
+    if (!confirm("End the mission game and start the guessing round? Every guest's phone switches to the guess form (they can no longer claim mission points)."))
+      return;
+    await store.updateSettings({ phase: "guessing" });
+    toast("Guessing round started 🔔");
+  });
+  $("ph-final")?.addEventListener("click", async () => {
+    if (!confirm("Reveal final results? Guess points get added to mission points and everyone sees the final tally. Guesses lock."))
+      return;
+    await store.updateSettings({ phase: "final" });
+    toast("Final results revealed 🏁");
+  });
+  $("ph-guess")?.addEventListener("click", async () => {
+    await store.updateSettings({ phase: "guessing" });
+    toast("Back to guessing");
+  });
+  $("ph-play")?.addEventListener("click", async () => {
+    if (!confirm("Resume the mission game? Saved guesses are kept.")) return;
+    await store.updateSettings({ phase: "playing" });
+    toast("Missions resumed");
+  });
+  $("import-demo")?.addEventListener("click", async () => {
+    const d = localDemoData();
+    if (!d) return;
+    if (!confirm(`Import ${d.guests.length} guests and settings from this browser's demo data into Firebase?`)) return;
+    await store.importGuests(d.guests);
+    const { phase: _p, ...rest } = d.settings;
+    await store.updateSettings(rest);
+    toast(`Imported ${d.guests.length} guests ✓`);
+  });
 
   $("add").addEventListener("click", async () => {
     const name = $("new-name").value.trim();
@@ -231,8 +290,8 @@ function wire() {
     toast("Check-ins reset");
   });
   $("reset-scores").addEventListener("click", async () => {
-    if (!confirm("Clear ALL claims and bonuses? This zeroes the leaderboard.")) return;
-    for (const g of guests) await store.updateGuest(g.id, { claims: {}, bonus: 0 });
+    if (!confirm("Clear ALL claims, bonuses and guesses? This zeroes the leaderboard.")) return;
+    for (const g of guests) await store.updateGuest(g.id, { claims: {}, bonus: 0, guesses: {} });
     toast("Scores reset");
   });
   $("retask-all").addEventListener("click", async () => {

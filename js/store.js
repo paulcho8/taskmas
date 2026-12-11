@@ -4,6 +4,7 @@ import { firebaseConfig, isDemo } from "./config.js";
 
 export const DEFAULT_SETTINGS = {
   partyName: "Friendsmas 2026",
+  phase: "playing", // 'playing' | 'guessing' | 'final'
   rotationSec: 300, // seconds between TV view switches
   musicMode: "spotify", // 'spotify' | 'youtube' | 'off'
   youtubePlaylist: "",
@@ -14,6 +15,21 @@ export const DEFAULT_SETTINGS = {
 
 export function points(guest) {
   return Object.keys(guest.claims || {}).length + (guest.bonus || 0);
+}
+
+// +1 per guess that matches the target's actual mission.
+export function guessPoints(guest, guests) {
+  let n = 0;
+  for (const [id, task] of Object.entries(guest.guesses || {})) {
+    const target = guests.find((x) => x.id === id);
+    if (target && target.task === task) n++;
+  }
+  return n;
+}
+
+// Mission points always; guess points only once results are revealed.
+export function totalPoints(guest, guests, phase) {
+  return points(guest) + (phase === "final" ? guessPoints(guest, guests) : 0);
 }
 // ---------------------------------------------------------------- firebase
 async function firebaseBackend() {
@@ -63,6 +79,12 @@ async function firebaseBackend() {
     },
     updateGuest: (id, patch) => updateDoc(doc(db, "guests", id), patch),
     removeGuest: (id) => deleteDoc(doc(db, "guests", id)),
+    async importGuests(arr) {
+      for (const g of arr) {
+        const { id, ...data } = g;
+        await setDoc(doc(db, "guests", id), data);
+      }
+    },
     claim: (id, victimId) =>
       updateDoc(doc(db, "guests", id), { [`claims.${victimId}`]: Date.now() }),
     unclaim: (id, victimId) =>
@@ -121,6 +143,14 @@ function demoBackend() {
       mutate((db) => { if (db.guests[id]) Object.assign(db.guests[id], patch); });
     },
     async removeGuest(id) { mutate((db) => { delete db.guests[id]; }); },
+    async importGuests(arr) {
+      mutate((db) => {
+        for (const g of arr) {
+          const { id, ...data } = g;
+          db.guests[id] = data;
+        }
+      });
+    },
     async claim(id, victimId) {
       mutate((db) => {
         const g = db.guests[id];
@@ -134,6 +164,20 @@ function demoBackend() {
       mutate((db) => { db.settings = { ...db.settings, ...patch }; });
     },
   };
+}
+
+// Guests entered while in demo mode (this browser's localStorage), so they
+// can be imported into Firebase after the real config goes live.
+export function localDemoData() {
+  try {
+    const raw = localStorage.getItem("taskmas:db");
+    if (!raw) return null;
+    const db = JSON.parse(raw);
+    const guests = Object.entries(db.guests || {}).map(([id, g]) => ({ id, ...g }));
+    return guests.length ? { guests, settings: db.settings || {} } : null;
+  } catch {
+    return null;
+  }
 }
 
 let backendPromise;
