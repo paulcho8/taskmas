@@ -59,9 +59,15 @@ playlist player directly.
 - **TV:** open the site root on your TV browser, full-screen it. It flips between
   check-in and leaderboard every 5 min (configurable). Click the title or press
   Space to flip early.
-- **Guests:** scan the QR → tap their name → unwrap the gift 🎁 → mission revealed,
-  punishment warning shown. When they fool someone, they tap that person's name to
-  claim the point (honor system — you can revoke bogus claims in admin).
+- **Guests:** scan the QR → type their **initials** (case-insensitive; shown on each
+  admin card, duplicates flagged red) → confirm their name → unwrap the gift →
+  mission revealed, punishment warning shown. When they fool someone, they tap that
+  person's name to claim the point (honor system — you can revoke bogus claims in admin).
+- **Check-in lock:** once a name is checked in, nobody else can check in as it. A guest
+  who closes the tab or re-scans the QR on the same phone goes straight back to their
+  mission page. If someone genuinely loses their session (new phone, cleared browser),
+  hit **Un-check-in** on their admin card and have them check in again — their points
+  are kept.
 - **Mid-party tweaks:** everything in admin applies live — task edits appear on the
   guest's phone within a second.
 - **The finale:** leaderboard shows 👑 for the leader and 💀 for last place. Loser

@@ -1,4 +1,4 @@
-import { getStore, points } from "./store.js";
+import { getStore, points, initialsOf } from "./store.js";
 import { randomTask } from "./tasks.js";
 import { isDemo } from "./config.js";
 
@@ -31,7 +31,7 @@ function toast(msg) {
 function renderGate() {
   app.innerHTML = `
     <div class="pin-gate card">
-      <h1 style="margin:0">🎅 Admin</h1>
+      <h1 style="margin:0">Admin</h1>
       <p style="color:var(--muted)">Enter the admin PIN</p>
       <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" />
       <button class="btn" id="go" style="width:100%">Unlock</button>
@@ -53,6 +53,12 @@ function render() {
   if (!unlocked) return renderGate();
   const activeId = document.activeElement?.dataset?.focusKey;
 
+  const iniCount = {};
+  for (const g of guests) {
+    const ini = initialsOf(g.name);
+    iniCount[ini] = (iniCount[ini] || 0) + 1;
+  }
+
   const cards = [...guests]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((g) => {
@@ -64,9 +70,12 @@ function render() {
             <button title="Revoke" data-act="unclaim" data-id="${g.id}" data-vid="${vid}">×</button></span>`;
         })
         .join("");
+      const ini = initialsOf(g.name);
+      const dup = iniCount[ini] > 1;
       return `<div class="gcard" data-gid="${g.id}">
         <div class="gtop">
-          <div class="gname"><input value="${esc(g.name)}" data-act="rename" data-id="${g.id}" data-focus-key="name-${g.id}" /></div>
+          <div class="gname"><input value="${esc(g.name)}" data-act="rename" data-id="${g.id}" data-focus-key="name-${g.id}" />
+            <span class="initials-tag ${dup ? "dup" : ""}" title="${dup ? "Duplicate initials! Guests check in by initials — make these unique." : "Check-in initials"}">${esc(ini)}${dup ? " ⚠" : ""}</span></div>
           <span class="tag ${g.checkedIn ? "in" : "out"}">${g.checkedIn ? "✓ checked in" : "not here"}</span>
           <span class="gpts">${pts} pt${pts === 1 ? "" : "s"}</span>
           <button class="btn secondary mini" data-act="togglein" data-id="${g.id}">${g.checkedIn ? "Un-check-in" : "Check in"}</button>
@@ -79,7 +88,7 @@ function render() {
           <span style="flex:1"></span>
           <label style="color:var(--muted);font-size:13px;font-weight:700">Bonus
             <input type="number" value="${g.bonus || 0}" data-act="bonus" data-id="${g.id}" data-focus-key="bonus-${g.id}"
-              style="width:64px;margin-left:6px;background:#0d2318;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px" />
+              style="width:64px;margin-left:6px;background:#faf9f5;color:var(--ink);border:1px solid var(--hairline);border-radius:8px;padding:5px 8px" />
           </label>
         </div>
       </div>`;
@@ -87,7 +96,10 @@ function render() {
     .join("");
 
   app.innerHTML = `
-    <h1>🎅 Taskmas Admin</h1>
+    <h1>Taskmas <span class="amp">Admin</span></h1>
+    <p style="color:var(--muted);font-size:13.5px;margin:-14px 0 18px;line-height:1.55">
+      Guests check in by typing their <b>initials</b> (shown on each card — duplicates get flagged red).
+      Once a name is checked in it's locked; if someone loses access, hit <b>Un-check-in</b> and have them check in again.</p>
     <div class="addrow">
       <input id="new-name" placeholder="Guest name…" data-focus-key="new-name" />
       <button class="btn" id="add">+ Add guest</button>

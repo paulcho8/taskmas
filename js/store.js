@@ -16,6 +16,16 @@ export function points(guest) {
   return Object.keys(guest.claims || {}).length + (guest.bonus || 0);
 }
 
+// "Paul Cho" -> "PC"; used for check-in matching (case-insensitive).
+export function initialsOf(name) {
+  return String(name || "")
+    .trim()
+    .split(/\s+/)
+    .map((w) => w[0] || "")
+    .join("")
+    .toUpperCase();
+}
+
 // ---------------------------------------------------------------- firebase
 async function firebaseBackend() {
   const { initializeApp } = await import(
