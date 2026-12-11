@@ -16,4 +16,8 @@ export const firebaseConfig = {
   appId: "1:884462922478:web:ff6b8eb4690c7140d421ff",
 };
 
-export const isDemo = firebaseConfig.apiKey.startsWith("PASTE");
+// Demo mode when no real config is set — or forced with ?demo=1 in the URL
+// (safe sandbox for testing: data stays in this browser, production untouched).
+export const isDemo =
+  firebaseConfig.apiKey.startsWith("PASTE") ||
+  new URLSearchParams(location.search).has("demo");

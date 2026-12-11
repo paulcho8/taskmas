@@ -147,8 +147,10 @@ function render() {
         <div class="form-grid">
           <div class="field"><label>Party name (TV header)</label>
             <input id="s-party" value="${esc(settings.partyName)}" data-focus-key="s-party" /></div>
-          <div class="field"><label>TV switch timer (minutes)</label>
+          <div class="field"><label>Check-in view (minutes)</label>
             <input id="s-rot" type="number" min="0.5" step="0.5" value="${(settings.rotationSec || 300) / 60}" data-focus-key="s-rot" /></div>
+          <div class="field"><label>Leaderboard view (minutes)</label>
+            <input id="s-board" type="number" min="0.5" step="0.5" value="${(settings.boardSec || 60) / 60}" data-focus-key="s-board" /></div>
           <div class="field"><label>Music mode</label>
             <select id="s-music" data-focus-key="s-music">
               <option value="spotify" ${settings.musicMode === "spotify" ? "selected" : ""}>Spotify now-playing</option>
@@ -276,6 +278,7 @@ function wire() {
     await store.updateSettings({
       partyName: $("s-party").value.trim() || "Christmas Party",
       rotationSec: Math.max(30, Math.round(parseFloat($("s-rot").value || "5") * 60)),
+      boardSec: Math.max(30, Math.round(parseFloat($("s-board").value || "1") * 60)),
       musicMode: $("s-music").value,
       youtubePlaylist: $("s-yt").value.trim(),
       adminPin: $("s-pin").value.trim() || "1225",

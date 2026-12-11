@@ -39,7 +39,7 @@ function stocking(hx, hy, s, g, idx) {
     </g>
     <rect x="28" y="12" width="80" height="28" rx="11" fill="url(#fur)" stroke="#e8e2d3" stroke-width="1"/>
     ${[38, 52, 66, 80, 94].map((x, j) => `<circle cx="${x}" cy="${40 + (j % 2 ? 1.5 : 0)}" r="6.5" fill="url(#fur)"/>`).join("")}
-    <text x="68" y="76" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="${fs.toFixed(1)}" fill="${p.text}">${esc(name)}</text>
+    <text x="68" y="78" text-anchor="middle" font-family="Pacifico, cursive" font-weight="400" font-size="${fs.toFixed(1)}" fill="${p.text}">${esc(name)}</text>
   </g>`;
 }
 

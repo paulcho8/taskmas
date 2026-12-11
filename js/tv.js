@@ -24,8 +24,9 @@ const esc = (s) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ── QR code ────────────────────────────────────────────── */
-const guestUrl = new URL("guest.html", location.href).href;
+const guestUrl = new URL("guest.html", location.href.split("?")[0]).href;
 new QRCode($("qr"), { text: guestUrl, width: 210, height: 210, correctLevel: QRCode.CorrectLevel.M });
+new QRCode($("qr2"), { text: guestUrl, width: 108, height: 108, correctLevel: QRCode.CorrectLevel.M });
 $("qr-url").textContent = guestUrl.replace(/^https?:\/\//, "");
 
 /* ── rendering ──────────────────────────────────────────── */
@@ -84,6 +85,7 @@ function renderBoard() {
 
   const list = ranked();
   const board = $("board");
+  board.classList.toggle("cols2", list.length > 9);
   if (!list.length) {
     board.innerHTML = `<div class="board-empty">No guests yet…</div>`;
     $("board-foot").textContent = "";
@@ -117,6 +119,11 @@ function renderBoard() {
 }
 
 /* ─────────── view rotation ─────────── */
+// per-view dwell time: check-in stays rotationSec, the board flips back
+// after boardSec so late arrivals never wait long for the big QR
+const viewDuration = () =>
+  ((view === "board" ? settings.boardSec || 60 : settings.rotationSec || 300)) * 1000;
+
 function setView(v) {
   view = v;
   if (view === "board") {
@@ -126,20 +133,22 @@ function setView(v) {
   }
   $("view-checkin").classList.toggle("active", view === "checkin");
   $("view-board").classList.toggle("active", view === "board");
+  $("qr-mini").hidden = !(view === "board" && phase() === "playing");
   $("next-view-label").textContent = view === "checkin" ? "Leaderboard in" : "Check-in in";
-  switchAt = Date.now() + (settings.rotationSec || 300) * 1000;
+  switchAt = Date.now() + viewDuration();
 }
 
 setInterval(() => {
   // endgame pins the leaderboard: no rotation, no countdown
   if (phase() !== "playing") {
     if (view !== "board") setView("board");
+    $("qr-mini").hidden = true;
     $("next-view-label").textContent = phase() === "guessing" ? "Guessing round" : "Final results";
     $("countdown").textContent = "—";
     $("ring-prog").style.strokeDashoffset = 0;
     return;
   }
-  const total = (settings.rotationSec || 300) * 1000;
+  const total = viewDuration();
   const left = switchAt - Date.now();
   if (left <= 0) {
     setView(view === "checkin" ? "board" : "checkin");

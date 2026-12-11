@@ -151,7 +151,7 @@ function renderMission(my) {
     .sort((a, b) => a.name.localeCompare(b.name));
   const chips = others.map((g) => {
     const claimed = !!(my.claims || {})[g.id];
-    return `<button class="victim ${claimed ? "claimed" : ""}" data-id="${g.id}" ${claimed ? "disabled" : ""}>${esc(g.name)}</button>`;
+    return `<button class="victim ${claimed ? "claimed" : ""}" data-id="${g.id}">${esc(g.name)}</button>`;
   }).join("");
 
   screen.innerHTML = `
@@ -162,8 +162,8 @@ function renderMission(my) {
       <div class="mypoints">You: <b>${myPts}</b> pt${myPts === 1 ? "" : "s"} · No. ${rank || "–"}</div>
     </div>
     <p style="color:var(--muted);font-size:13px;margin:0;line-height:1.55">
-      Pulled it off on someone? Tap their name to claim your point. One point max per guest —
-      honor system, and the host sees everything.</p>
+      Pulled it off on someone? Tap their name — done. Tapped by mistake? Tap again to undo.
+      One point max per guest — honor system, and the host sees everything.</p>
     <div class="victims">${chips || `<span style="color:var(--muted)">No other guests yet…</span>`}</div>
     <div class="switch-link">Not ${esc(my.name)}? <a href="#" id="switch">Switch player</a></div>`;
 
@@ -174,19 +174,13 @@ function renderMission(my) {
     render();
   });
 
-  screen.querySelectorAll(".victim:not(.claimed)").forEach((btn) =>
+  // discreet one-tap scoring: tap to claim, tap again to undo — no modal
+  screen.querySelectorAll(".victim").forEach((btn) =>
     btn.addEventListener("click", () => {
       const victim = guests.find((g) => g.id === btn.dataset.id);
       if (!victim) return;
-      openSheet(
-        `Got ${esc(victim.name)}?`,
-        `Confirm that ${esc(victim.name)} just did your secret mission without catching on. This earns you 1 point.`,
-        "Claim my point",
-        async () => {
-          await store.claim(my.id, victim.id);
-          window.confetti?.({ particleCount: 160, spread: 100, origin: { y: 0.6 }, colors: ["#b08a3c", "#ffffff", "#234b35", "#e8d9b0"] });
-        }
-      );
+      if ((my.claims || {})[victim.id]) store.unclaim(my.id, victim.id);
+      else store.claim(my.id, victim.id);
     })
   );
 
@@ -302,7 +296,7 @@ function renderFinal(my) {
   screen.innerHTML = `
     <div class="card" style="text-align:center;padding:26px 22px">
       <div class="eyebrow">Your final score</div>
-      <div style="font-family:var(--serif);font-size:44px;font-weight:700;color:var(--gold-deep);margin:6px 0 2px">
+      <div style="font-family:var(--accent);font-size:40px;font-weight:800;color:var(--gold-deep);margin:6px 0 2px">
         ${totalPoints(my, guests, "final")}</div>
       <div style="color:var(--muted);font-size:13.5px">
         ${points(my)} mission pt${points(my) === 1 ? "" : "s"} + ${gp} correct guess${gp === 1 ? "" : "es"} · finishing <b>No. ${myRank}</b></div>
