@@ -193,6 +193,7 @@ setInterval(() => {
   const pin = settings.tvView || "auto";
   if (pin !== "auto") {
     if (view !== pin) setView(pin);
+    switchAt = Date.now() + viewDuration(); // so Auto-rotate resumes with a fresh cycle
     $("next-view-label").textContent = "Host controlled";
     $("countdown").textContent = "—";
     $("ring-prog").style.strokeDashoffset = 0;
