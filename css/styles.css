@@ -20,8 +20,8 @@
   --shadow-sm: 0 6px 18px rgba(45, 52, 58, 0.08);
   --radius: 22px;
   --serif: "Mountains of Christmas", Georgia, serif;
-  --sans: "Inter", -apple-system, system-ui, sans-serif;
-  --accent: "Inter", -apple-system, system-ui, sans-serif; /* UI numerals: ranks, scores, countdown */
+  --sans: "DM Sans", "Inter", -apple-system, system-ui, sans-serif;
+  --accent: "DM Sans", "Inter", -apple-system, system-ui, sans-serif; /* UI numerals: ranks, scores, countdown */
 }
 
 * { box-sizing: border-box; }
