@@ -388,15 +388,20 @@ svg .lt { animation: twinkle 2.6s ease-in-out infinite; }
   font-weight: 600; font-size: 14px; z-index: 200; box-shadow: var(--shadow); animation: popin 0.25s;
 }
 
-/* short viewports (many TV browsers report ~720p): scale the QR column down */
+/* short viewports (many TV browsers report ~720p): slim the QR column and
+   anchor it under the header, so leftover space falls BELOW it instead of
+   pushing cards up into the timer */
 @media (max-height: 840px) {
-  .qr-card .qr-box canvas, .qr-card .qr-box img { width: 24vh !important; height: 24vh !important; }
-  .qr-card { padding: 18px 22px 16px; }
-  .qr-card h2 { font-size: 24px; }
-  .qr-card p { font-size: 13px; margin-bottom: 12px; }
-  .qr-card .qr-url { margin-top: 8px; }
-  .qr-col { gap: 12px; width: 340px; }
-  .punish-mini { font-size: 12px; padding: 10px 14px; }
+  .tv-header { padding-top: 14px; }
+  .tv-main { padding-bottom: 96px; }
+  .qr-col { gap: 12px; width: 330px; justify-content: flex-start; padding-top: 10px; }
+  .qr-card { padding: 16px 20px 14px; }
+  .qr-card h2 { font-size: 22px; margin-bottom: 4px; }
+  .qr-card p { font-size: 12.5px; margin-bottom: 10px; }
+  .qr-card .qr-box { padding: 10px; }
+  .qr-card .qr-box canvas, .qr-card .qr-box img { width: 20vh !important; height: 20vh !important; }
+  .qr-card .qr-url { margin-top: 8px; font-size: 11.5px; }
+  .punish-mini { font-size: 11.5px; padding: 9px 13px; }
   .wifi-card { transform: scale(0.9); transform-origin: bottom left; }
   .tree-legend { padding-left: 290px; } /* clear the Wi-Fi overlay */
 }
