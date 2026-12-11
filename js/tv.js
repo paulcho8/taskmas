@@ -160,7 +160,8 @@ function renderBoard() {
 
   const list = ranked();
   const board = $("board");
-  board.classList.toggle("cols2", list.length > 9);
+  // short TV viewports get columns sooner: fewer rows fit under the header
+  board.classList.toggle("cols2", list.length > (matchMedia("(max-height: 1040px)").matches ? 6 : 9));
   if (!list.length) {
     board.innerHTML = `<div class="board-empty">No guests yet…</div>`;
     $("board-foot").textContent = "";
