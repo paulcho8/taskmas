@@ -6,8 +6,10 @@ const CLIENT_KEY = "taskmas:spotifyClientId";
 const VERIFIER_KEY = "taskmas:pkceVerifier";
 const SCOPES = "user-read-currently-playing user-read-playback-state";
 
+// Canonical form: directory URL with trailing slash, never ".../index.html",
+// so only ONE redirect URI ever needs to be registered in the Spotify app.
 export const redirectUri = () =>
-  location.origin + location.pathname;
+  location.origin + location.pathname.replace(/index\.html$/, "");
 
 export const getClientId = () => localStorage.getItem(CLIENT_KEY) || "";
 export const setClientId = (id) => localStorage.setItem(CLIENT_KEY, id.trim());

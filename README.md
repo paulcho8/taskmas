@@ -39,9 +39,12 @@ phone as usual).
 1. Go to <https://developer.spotify.com/dashboard> (log in with your normal Spotify
    account) → **Create app**.
    - Name/description: anything.
-   - **Redirect URIs** — add BOTH (replace with your real Pages URL):
-     - `https://YOUR-USER.github.io/taskmas/`
-     - `https://YOUR-USER.github.io/taskmas/index.html`
+   - **Redirect URI** — add exactly this, **including the trailing slash**:
+     - `https://itspcho.github.io/taskmas/`
+
+     (Spotify matches the URI character-for-character; without the trailing
+     slash you'll get a `redirect_uri not matching configuration` error.
+     The Website field can stay blank.)
    - API used: **Web API**. Save.
 2. Copy the app's **Client ID** (Settings).
 3. On the TV, open the site, click the faint ⚙️ in the bottom-left → option `1` →
