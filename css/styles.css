@@ -289,8 +289,8 @@ svg .lt { animation: twinkle 2.6s ease-in-out infinite; }
 }
 .music .tvtag.on { color: #3e7d58; border-color: #cfe0d2; background: #f1f7f1; }
 .music-yt { position: absolute; right: 34px; bottom: 28px; z-index: 50; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--hairline); background: #fff; }
-.gear { position: absolute; right: 8px; bottom: 4px; z-index: 55; background: none; border: none; font-size: 16px; opacity: 0.18; transition: opacity 0.2s; }
-.gear:hover { opacity: 0.8; }
+.gear { position: absolute; right: 8px; bottom: 4px; z-index: 55; background: none; border: none; font-size: 16px; opacity: 0.4; transition: opacity 0.2s; }
+.gear:hover { opacity: 0.9; }
 
 /* late-arrival QR on the leaderboard view */
 .qr-mini {

@@ -246,15 +246,19 @@ function startPolling() {
       return;
     }
     if (!spotify.isConnected()) {
-      el.innerHTML = `<button class="link" id="sp-login">♫ Connect Spotify</button>`;
+      el.innerHTML = `<button class="link" id="sp-login">♫ Connect Spotify</button>
+        <button class="link" id="sp-gear" title="Change Spotify Client ID">⚙ Change ID</button>`;
       $("sp-login")?.addEventListener("click", () => spotify.login());
+      $("sp-gear")?.addEventListener("click", setupSpotify);
       return;
     }
     initWebPlayback();
     const np = await spotify.nowPlaying().catch(() => null);
     if (np === undefined) {
-      el.innerHTML = `<button class="link" id="sp-login">♫ Reconnect Spotify</button>`;
+      el.innerHTML = `<button class="link" id="sp-login">♫ Reconnect Spotify</button>
+        <button class="link" id="sp-gear" title="Change Spotify Client ID">⚙ Change ID</button>`;
       $("sp-login")?.addEventListener("click", () => spotify.login());
+      $("sp-gear")?.addEventListener("click", setupSpotify);
       return;
     }
     if (!np) {
