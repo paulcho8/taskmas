@@ -48,7 +48,8 @@ function render() {
     return;
   }
   if (my) {
-    if (settings.phase === "guessing") renderGuessing(my);
+    if (settings.phase === "review") renderReview(my);
+    else if (settings.phase === "guessing") renderGuessing(my);
     else if (settings.phase === "final") renderFinal(my);
     else renderMission(my);
   } else if (confirmTarget) {
@@ -223,6 +224,33 @@ function renderMission(my) {
       }
     );
   });
+}
+
+/* ── endgame: review round (claims on trial, watch the TV) ─ */
+function renderReview(my) {
+  subtitle.textContent = "Order! The review round is on 👀";
+  const myClaims = Object.keys(my.claims || {})
+    .map((id) => guests.find((g) => g.id === id))
+    .filter(Boolean)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const pts = points(my);
+  screen.innerHTML = `
+    <div class="card" style="padding:22px">
+      <div class="eyebrow">Review round</div>
+      <p style="color:var(--muted);font-size:14px;line-height:1.6;margin:8px 0 0">
+        Eyes on the TV — it walks through every player's claimed points so the
+        table can dispute them. Missions stay secret. If the group overrules a
+        claim, the host strikes the point live. New claims are closed.</p>
+    </div>
+    <div class="score-row">
+      <h2>Your claims</h2>
+      <div class="mypoints">You: <b>${pts}</b> pt${pts === 1 ? "" : "s"}</div>
+    </div>
+    <div class="victims">${
+      myClaims.map((v) => `<span class="victim claimed">${esc(v.name)}</span>`).join("") ||
+      `<span style="color:var(--muted)">No claims — nothing to defend.</span>`
+    }</div>
+    <div class="punish" style="margin-top:18px"><b>The stakes —</b> ${esc(settings.punishment || "")}</div>`;
 }
 
 /* ── endgame: guessing round ────────────────────────────── */

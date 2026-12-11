@@ -4,7 +4,8 @@ import { firebaseConfig, isDemo } from "./config.js";
 
 export const DEFAULT_SETTINGS = {
   partyName: "Friendsmas 2026",
-  phase: "playing", // 'playing' | 'guessing' | 'final'
+  phase: "playing", // 'playing' | 'review' | 'guessing' | 'final'
+  reviewIndex: 0, // which case is on the TV during the review round
   rotationSec: 300, // how long the TV stays on the check-in view
   boardSec: 60, // how long the TV stays on the leaderboard view
   musicMode: "spotify", // 'spotify' | 'youtube' | 'off'

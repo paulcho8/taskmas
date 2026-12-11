@@ -109,15 +109,25 @@ function render() {
     .join("");
 
   const phase = settings.phase || "playing";
-  const phaseLabel = { playing: "Missions in progress", guessing: "Guessing round", final: "Final results revealed" }[phase];
+  const phaseLabel = {
+    playing: "Missions in progress",
+    review: "Review round — claims on trial",
+    guessing: "Guessing round",
+    final: "Final results revealed",
+  }[phase];
   const phaseButtons =
     phase === "playing"
-      ? `<button class="btn gold" id="ph-end">🔔 End game — start guessing round</button>`
-      : phase === "guessing"
-        ? `<button class="btn gold" id="ph-final">🏁 Reveal final results</button>
+      ? `<button class="btn gold" id="ph-review">🔍 End game — start review round</button>`
+      : phase === "review"
+        ? `<button class="btn secondary" id="rv-prev">◀ Prev</button>
+           <button class="btn" id="rv-next">Next case ▶</button>
+           <button class="btn gold" id="ph-end">🎯 Start guessing round</button>
            <button class="btn secondary" id="ph-play">↩ Resume missions</button>`
-        : `<button class="btn secondary" id="ph-guess">↩ Reopen guessing</button>
-           <button class="btn secondary" id="ph-play">↩ Resume missions</button>`;
+        : phase === "guessing"
+          ? `<button class="btn gold" id="ph-final">🏁 Reveal final results</button>
+             <button class="btn secondary" id="ph-play">↩ Resume missions</button>`
+          : `<button class="btn secondary" id="ph-guess">↩ Reopen guessing</button>
+             <button class="btn secondary" id="ph-play">↩ Resume missions</button>`;
 
   const demo = localDemoData();
   const importCard =
@@ -216,11 +226,30 @@ function currentTasks() { return guests.map((g) => g.task); }
 function wire() {
   const $ = (id) => document.getElementById(id);
 
+  $("ph-review")?.addEventListener("click", async () => {
+    if (!confirm("End the mission game and start the REVIEW round? The TV walks through each player's claimed points (missions stay hidden) so the table can dispute them. New claims are frozen."))
+      return;
+    await store.updateSettings({ phase: "review", reviewIndex: 0 });
+    toast("Review round started 🔍");
+  });
+  const reviewCount = () => guests.filter((g) => g.checkedIn).length;
+  $("rv-next")?.addEventListener("click", () => {
+    const M = reviewCount();
+    if (!M) return;
+    const next = (settings.reviewIndex || 0) + 1;
+    store.updateSettings({ reviewIndex: next >= M ? 0 : next });
+  });
+  $("rv-prev")?.addEventListener("click", () => {
+    const M = reviewCount();
+    if (!M) return;
+    const prev = (settings.reviewIndex || 0) - 1;
+    store.updateSettings({ reviewIndex: prev < 0 ? M - 1 : prev });
+  });
   $("ph-end")?.addEventListener("click", async () => {
-    if (!confirm("End the mission game and start the guessing round? Every guest's phone switches to the guess form (they can no longer claim mission points)."))
+    if (!confirm("Move on to the guessing round? Every guest's phone switches to the guess form."))
       return;
     await store.updateSettings({ phase: "guessing" });
-    toast("Guessing round started 🔔");
+    toast("Guessing round started 🎯");
   });
   $("ph-final")?.addEventListener("click", async () => {
     if (!confirm("Reveal final results? Guess points get added to mission points and everyone sees the final tally. Guesses lock."))

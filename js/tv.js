@@ -76,8 +76,48 @@ function snapshotRanks() {
   localStorage.setItem("taskmas:lastRanks", JSON.stringify(snap));
 }
 
+/* review round: one player in the spotlight, mission hidden, claims on trial */
+function reviewPlayers() {
+  return guests
+    .filter((g) => g.checkedIn)
+    .sort((a, b) => points(b) - points(a) || a.name.localeCompare(b.name));
+}
+
+function renderReviewTV() {
+  const players = reviewPlayers();
+  const M = players.length;
+  const idx = Math.min(Math.max(0, settings.reviewIndex || 0), Math.max(0, M - 1));
+  const board = $("board");
+  board.classList.remove("cols2");
+  $("board-eyebrow").textContent = M ? `Review round — case ${idx + 1} of ${M}` : "Review round";
+  const g = players[idx];
+  if (!g) {
+    $("board-title").textContent = "No players";
+    board.innerHTML = `<div class="board-empty">No checked-in players…</div>`;
+    $("board-foot").textContent = "";
+    return;
+  }
+  $("board-title").textContent = g.name;
+  const victims = Object.keys(g.claims || {})
+    .map((id) => guests.find((x) => x.id === id))
+    .filter(Boolean);
+  const chips = victims.length
+    ? victims.map((v) => `<span class="rv-chip">✓ ${esc(v.name)}</span>`).join("")
+    : `<span class="rv-none">No points claimed. Suspiciously quiet…</span>`;
+  const pts = points(g);
+  board.innerHTML = `<div class="review-card">
+    <div class="rv-pts">${pts} pt${pts === 1 ? "" : "s"} claimed</div>
+    <div class="rv-label">Says the secret mission worked on:</div>
+    <div class="rv-chips">${chips}</div>
+    ${g.bonus ? `<div class="rv-bonus">includes a ${g.bonus > 0 ? "+" : ""}${g.bonus} host adjustment</div>` : ""}
+    <div class="rv-secret">🤫 The mission itself stays secret until the guessing round.</div>
+  </div>`;
+  $("board-foot").innerHTML = `Deny it! If the table doesn't buy a claim, the host strikes the point live. <b>Space or a click on the title moves to the next case.</b>`;
+}
+
 function renderBoard() {
   const ph = phase();
+  if (ph === "review") return renderReviewTV();
   $("board-eyebrow").textContent =
     ph === "guessing" ? "Guessing round" : ph === "final" ? "Final results" : "Standings";
   $("board-title").textContent =
@@ -143,7 +183,8 @@ setInterval(() => {
   if (phase() !== "playing") {
     if (view !== "board") setView("board");
     $("qr-mini").hidden = true;
-    $("next-view-label").textContent = phase() === "guessing" ? "Guessing round" : "Final results";
+    $("next-view-label").textContent =
+      { review: "Review round", guessing: "Guessing round", final: "Final results" }[phase()] || "—";
     $("countdown").textContent = "—";
     $("ring-prog").style.strokeDashoffset = 0;
     return;
@@ -169,10 +210,21 @@ setInterval(() => {
   $("ring-prog").style.strokeDashoffset = Math.max(0, 100.5 * (1 - left / total)).toFixed(1);
 }, 250);
 
+// Space / title-click: flip views while playing, advance cases during review
+function advanceOrFlip() {
+  if (phase() === "review" && store) {
+    const M = reviewPlayers().length;
+    if (!M) return;
+    const next = (settings.reviewIndex || 0) + 1;
+    store.updateSettings({ reviewIndex: next >= M ? 0 : next });
+    return;
+  }
+  setView(view === "checkin" ? "board" : "checkin");
+}
 addEventListener("keydown", (e) => {
-  if (e.code === "Space") { e.preventDefault(); setView(view === "checkin" ? "board" : "checkin"); }
+  if (e.code === "Space") { e.preventDefault(); advanceOrFlip(); }
 });
-$("title-block").addEventListener("click", () => setView(view === "checkin" ? "board" : "checkin"));
+$("title-block").addEventListener("click", advanceOrFlip);
 
 /* ─────────── music ─────────── */
 let pollTimer = null;

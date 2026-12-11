@@ -88,8 +88,12 @@ playlist player directly.
   are kept.
 - **Mid-party tweaks:** everything in admin applies live — task edits appear on the
   guest's phone within a second.
-- **The finale:** leaderboard shows 👑 for the leader and 💀 for last place. Loser
-  does the punishment and drags one chosen guest down with them.
+- **The finale, in three acts:** (1) **Review round** — the TV walks through each
+  player's claimed points (missions still hidden) while the table disputes them;
+  strike bogus points from admin, advance cases with ◀ ▶ (or Space on the TV).
+  (2) **Guessing round** — everyone matches players to missions, +1 per correct
+  guess. (3) **Reveal** — final tally with 👑 and 💀. Loser does the punishment
+  and drags one chosen guest down with them.
 
 ## Notes & limits
 
