@@ -1,4 +1,4 @@
-import { getStore, points, guessPoints, totalPoints } from "./store.js";
+import { getStore, points, guessPoints, totalPoints, reviewPlayers as reviewOrderOf } from "./store.js";
 import { startSnow } from "./snow.js";
 import { isDemo } from "./config.js";
 import * as spotify from "./spotify.js";
@@ -78,9 +78,7 @@ function snapshotRanks() {
 
 /* review round: one player in the spotlight, mission hidden, claims on trial */
 function reviewPlayers() {
-  return guests
-    .filter((g) => g.checkedIn)
-    .sort((a, b) => points(b) - points(a) || a.name.localeCompare(b.name));
+  return reviewOrderOf(guests, settings);
 }
 
 function renderReviewTV() {

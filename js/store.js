@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   phase: "playing", // 'playing' | 'review' | 'guessing' | 'final'
   reviewIndex: 0, // which case is on the TV during the review round
   tvView: "auto", // 'auto' rotation | 'checkin' | 'board' pinned by the host
+  reviewOrder: [], // case order frozen when the review round starts
   rotationSec: 300, // how long the TV stays on the check-in view
   boardSec: 60, // how long the TV stays on the leaderboard view
   musicMode: "spotify", // 'spotify' | 'youtube' | 'off'
@@ -33,6 +34,23 @@ export function guessPoints(guest, guests) {
 // Mission points always; guess points only once results are revealed.
 export function totalPoints(guest, guests, phase) {
   return points(guest) + (phase === "final" ? guessPoints(guest, guests) : 0);
+}
+
+// Case order for the review round. Frozen at review start (reviewOrder)
+// so striking points mid-argument never reshuffles whose case is up;
+// late check-ins get appended. Falls back to points-desc.
+export function reviewPlayers(guests, settings) {
+  const checked = guests.filter((g) => g.checkedIn);
+  const order = settings?.reviewOrder;
+  if (Array.isArray(order) && order.length) {
+    const byId = new Map(checked.map((g) => [g.id, g]));
+    const listed = order.map((id) => byId.get(id)).filter(Boolean);
+    const rest = checked
+      .filter((g) => !order.includes(g.id))
+      .sort((a, b) => points(b) - points(a) || a.name.localeCompare(b.name));
+    return [...listed, ...rest];
+  }
+  return [...checked].sort((a, b) => points(b) - points(a) || a.name.localeCompare(b.name));
 }
 // ---------------------------------------------------------------- firebase
 async function firebaseBackend() {

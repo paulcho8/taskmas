@@ -1,9 +1,10 @@
-import { getStore, points, localDemoData } from "./store.js";
+import { getStore, points, localDemoData, reviewPlayers } from "./store.js";
 import { randomTask } from "./tasks.js";
 import { isDemo } from "./config.js";
 
 const app = document.getElementById("app");
 let store, guests = [], settings = {}, storeReady = false;
+let strikeStack = []; // strikes made from the review case card, for Undo
 let unlocked = sessionStorage.getItem("taskmas:admin") === "1";
 
 if (isDemo) {
@@ -151,6 +152,35 @@ function render() {
       <span style="flex:1"></span>
       ${phaseButtons}
     </div>
+    ${phase === "review" ? (() => {
+      const players = reviewPlayers(guests, settings);
+      const idx = Math.min(Math.max(0, settings.reviewIndex || 0), Math.max(0, players.length - 1));
+      const rv = players[idx];
+      if (!rv) return "";
+      const pts = points(rv);
+      const chips = Object.keys(rv.claims || {}).map((vid) => {
+        const v = guests.find((x) => x.id === vid);
+        return `<span class="chip">✓ ${esc(v?.name || "ghost")}
+          <button title="Strike this point" data-rv-strike="${vid}">×</button></span>`;
+      }).join("");
+      const undo = strikeStack.length
+        ? `<button class="btn secondary mini" id="rv-undo">↩ Undo strike (${esc(strikeStack[strikeStack.length - 1].victimName)})</button>`
+        : "";
+      return `<div class="card" style="margin-bottom:16px;border-color:var(--gold)">
+        <div class="eyebrow">On the TV — case ${idx + 1} of ${players.length}</div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 10px">
+          <span style="font-size:21px;font-weight:800">${esc(rv.name)}</span>
+          <span class="gpts">${pts} pt${pts === 1 ? "" : "s"}</span>
+          <span style="flex:1"></span>
+          <button class="btn secondary mini" id="rv-minus" title="Host adjustment −1">−1</button>
+          <button class="btn secondary mini" id="rv-plus" title="Host adjustment +1">+1</button>
+        </div>
+        <div class="grow" style="margin-top:0">
+          ${chips || `<span style="color:var(--muted);font-size:13px">No claims to review</span>`}
+          ${undo}
+        </div>
+      </div>`;
+    })() : ""}
     ${phase === "playing" ? `
     <div class="card" style="margin-bottom:16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">
       <span style="color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.5px">📺 TV SHOWS</span>
@@ -241,10 +271,44 @@ function wire() {
   $("ph-review")?.addEventListener("click", async () => {
     if (!confirm("End the mission game and start the REVIEW round? The TV walks through each player's claimed points (missions stay hidden) so the table can dispute them. New claims are frozen."))
       return;
-    await store.updateSettings({ phase: "review", reviewIndex: 0 });
+    // freeze the case order so striking points can't reshuffle mid-argument
+    const order = reviewPlayers(guests, { reviewOrder: [] }).map((g) => g.id);
+    strikeStack = [];
+    await store.updateSettings({ phase: "review", reviewIndex: 0, reviewOrder: order });
     toast("Review round started 🔍");
   });
-  const reviewCount = () => guests.filter((g) => g.checkedIn).length;
+  const reviewCount = () => reviewPlayers(guests, settings).length;
+
+  // review case card: strike / undo / quick host adjustments
+  const rvCurrent = () => {
+    const players = reviewPlayers(guests, settings);
+    return players[Math.min(Math.max(0, settings.reviewIndex || 0), Math.max(0, players.length - 1))];
+  };
+  app.querySelectorAll("[data-rv-strike]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      const rv = rvCurrent();
+      if (!rv) return;
+      const vid = btn.dataset.rvStrike;
+      const victim = guests.find((x) => x.id === vid);
+      strikeStack.push({ guestId: rv.id, victimId: vid, victimName: victim?.name || "?" });
+      await store.unclaim(rv.id, vid);
+      toast(`Struck: point from ${victim?.name || "?"} ❌`);
+    })
+  );
+  $("rv-undo")?.addEventListener("click", async () => {
+    const s = strikeStack.pop();
+    if (!s) return;
+    await store.claim(s.guestId, s.victimId);
+    toast(`Restored: point from ${s.victimName} ✓`);
+  });
+  $("rv-minus")?.addEventListener("click", () => {
+    const rv = rvCurrent();
+    if (rv) store.updateGuest(rv.id, { bonus: (rv.bonus || 0) - 1 });
+  });
+  $("rv-plus")?.addEventListener("click", () => {
+    const rv = rvCurrent();
+    if (rv) store.updateGuest(rv.id, { bonus: (rv.bonus || 0) + 1 });
+  });
   // clamp first: a stored index can go stale (guest removed/un-checked-in)
   const reviewClamped = (M) => Math.min(Math.max(0, settings.reviewIndex || 0), M - 1);
   $("rv-next")?.addEventListener("click", () => {
