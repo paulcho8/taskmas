@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wi-Fi Door Card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@400;700&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .wifi-wrap { max-width: 880px; margin: 0 auto; padding: 30px 18px 80px; position: relative; z-index: 10; }
+    .wifi-wrap h1 { color: var(--ink); font-size: 36px; margin: 6px 0 4px; }
+    .wifi-wrap h1 .amp { color: var(--gold); font-style: italic; }
+    .wifi-note { color: var(--muted); font-size: 13.5px; line-height: 1.6; max-width: 62ch; margin: 0 0 22px; }
+    .wifi-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .door-card { text-align: center; padding: 34px 26px 30px; }
+    .door-card .eyebrow { margin-bottom: 6px; }
+    .door-card h2 { font-size: 30px; margin: 0 0 6px; }
+    .door-card p { color: var(--muted); font-size: 14px; margin: 0 0 18px; line-height: 1.5; }
+    .door-card .qr-box { background: #fff; border: 1px solid var(--hairline); border-radius: 16px; padding: 14px; display: inline-block; }
+    .door-card .ssid { margin-top: 14px; font-weight: 700; font-size: 15px; }
+    .door-card .ssid small { display: block; color: var(--faint); font-weight: 600; font-size: 12px; margin-top: 2px; }
+    @media print {
+      body { background: #fff !important; }
+      #snow, .wifi-form, .wifi-note, .no-print { display: none !important; }
+      .door-card { box-shadow: none; border: 1.5px dashed #bbb; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wifi-wrap">
+    <h1>Wi-Fi <span class="amp">Door Card</span></h1>
+    <p class="wifi-note">Type your network details below — they stay <b>on this device only</b> (saved to this browser, never uploaded anywhere). The cards update live; print this page (Cmd+P) and tape it by the door. Phones join the Wi-Fi straight from the camera app, then scan the second code to enter the game.</p>
+
+    <div class="wifi-form card" style="padding:18px">
+      <div class="field"><label>Network name (SSID)</label><input id="ssid" autocomplete="off" placeholder="MyHomeWiFi" /></div>
+      <div class="field"><label>Password</label><input id="pass" autocomplete="off" placeholder="••••••••" /></div>
+      <div class="field"><label>Security</label>
+        <select id="sec">
+          <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+          <option value="WEP">WEP</option>
+          <option value="nopass">Open (no password)</option>
+        </select></div>
+      <div class="field"><label>Show password on card</label>
+        <select id="showpw"><option value="no" selected>No</option><option value="yes">Yes</option></select></div>
+    </div>
+
+    <div class="cards">
+      <div class="card door-card">
+        <div class="eyebrow">Step 1</div>
+        <h2>Join the Wi-Fi</h2>
+        <p>Point your camera at the code —<br/>it connects automatically.</p>
+        <div class="qr-box"><div id="qr-wifi"></div></div>
+        <div class="ssid" id="ssid-label"></div>
+      </div>
+      <div class="card door-card">
+        <div class="eyebrow">Step 2</div>
+        <h2>Join the game</h2>
+        <p>Check in with your name and<br/>receive your <b>secret mission</b>.</p>
+        <div class="qr-box"><div id="qr-game"></div></div>
+        <div class="ssid" id="game-url"></div>
+      </div>
+    </div>
+    <p class="wifi-note no-print" style="margin-top:22px">Tip: the game code here matches wherever this page is hosted. If you serve the site from your own computer for a Wi-Fi-only party, open this page from that address and the code follows along.</p>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const KEY = "taskmas:wifiCard";
+    // WIFI: escaping per spec — backslash the specials
+    const escW = (s) => String(s).replace(/([\\;,:"'])/g, "\\$1");
+    let wifiQR = null, gameQR = null;
+
+    function load() {
+      try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+    }
+    function save() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ ssid: $("ssid").value, pass: $("pass").value, sec: $("sec").value, showpw: $("showpw").value }));
+      } catch (_) {}
+    }
+    function render() {
+      const ssid = $("ssid").value.trim();
+      const pass = $("pass").value;
+      const sec = $("sec").value;
+      $("qr-wifi").innerHTML = "";
+      if (ssid) {
+        const payload = sec === "nopass"
+          ? `WIFI:T:nopass;S:${escW(ssid)};;`
+          : `WIFI:T:${sec};S:${escW(ssid)};P:${escW(pass)};;`;
+        new QRCode($("qr-wifi"), { text: payload, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+        $("ssid-label").innerHTML = `${ssid.replace(/</g, "&lt;")}` +
+          ($("showpw").value === "yes" && sec !== "nopass" && pass
+            ? `<small>password: ${pass.replace(/</g, "&lt;")}</small>` : "");
+      } else {
+        $("qr-wifi").innerHTML = `<div style="width:220px;height:220px;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:13px">enter your network above</div>`;
+        $("ssid-label").textContent = "";
+      }
+    }
+    const guestUrl = new URL("guest.html", location.href.split("?")[0]).href;
+    new QRCode($("qr-game"), { text: guestUrl, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+    $("game-url").innerHTML = `<small>${guestUrl.replace(/^https?:\/\//, "")}</small>`;
+
+    const saved = load();
+    if (saved.ssid) $("ssid").value = saved.ssid;
+    if (saved.pass) $("pass").value = saved.pass;
+    if (saved.sec) $("sec").value = saved.sec;
+    if (saved.showpw) $("showpw").value = saved.showpw;
+    ["ssid", "pass", "sec", "showpw"].forEach((id) =>
+      $(id).addEventListener("input", () => { save(); render(); }));
+    render();
+  </script>
+</body>
+</html>
