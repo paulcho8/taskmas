@@ -200,7 +200,7 @@ body.has-demo .tv { height: calc(100vh - 32px); }
 .tv-timer .ring .prog { stroke: var(--gold); stroke-linecap: round; }
 #countdown { font-family: var(--accent); font-weight: 600; font-size: 17px; color: var(--ink); min-width: 48px; }
 
-.tv-main { flex: 1; display: flex; padding: 8px 48px 120px; gap: 40px; min-height: 0; }
+.tv-main { flex: 1; display: flex; padding: 8px 48px 64px; gap: 40px; min-height: 0; }
 
 .view { flex: 1; display: none; min-width: 0; }
 .view.active { display: flex; gap: 44px; animation: fadein 0.7s; }
@@ -211,7 +211,7 @@ body.has-demo .tv { height: calc(100vh - 32px); }
 /* the scene fills the space BELOW the header — never overlaps it */
 #tree { width: 100%; flex: 1 1 0; min-height: 0; display: flex; justify-content: center; align-items: center; }
 .tree-col svg { height: 100%; max-width: 100%; display: block; filter: drop-shadow(0 30px 40px rgba(35, 60, 45, 0.18)); }
-.tree-legend { margin-top: 10px; color: var(--muted); font-size: 13.5px; font-weight: 600; letter-spacing: 0.4px; display: flex; gap: 26px; }
+.tree-legend { margin-top: 8px; color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: 0.4px; display: flex; gap: 26px; }
 .tree-legend .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
 .tree-legend .dot.fill { background: linear-gradient(135deg, #c25a51 0%, #c25a51 33%, #3e6d51 33%, #3e6d51 66%, #d0a84f 66%); }
 .tree-legend .dot.frost { background: #f4f1e8; border: 1px solid #d9d5c9; }
@@ -393,7 +393,7 @@ svg .lt { animation: twinkle 2.6s ease-in-out infinite; }
    pushing cards up into the timer */
 @media (max-height: 840px) {
   .tv-header { padding-top: 14px; }
-  .tv-main { padding-bottom: 96px; }
+  .tv-main { padding-bottom: 52px; }
   .qr-col { gap: 12px; width: 330px; justify-content: flex-start; padding-top: 10px; }
   .qr-card { padding: 16px 20px 14px; }
   .qr-card h2 { font-size: 22px; margin-bottom: 4px; }
