@@ -228,19 +228,20 @@ svg .lt { animation: twinkle 2.6s ease-in-out infinite; }
 .qr-box { background: #fff; border: 1px solid var(--hairline); border-radius: 18px; padding: 16px; display: inline-block; box-shadow: var(--shadow-sm); }
 .qr-box img, .qr-box canvas { display: block; }
 .qr-url { margin-top: 14px; font-size: 12.5px; color: var(--faint); word-break: break-all; letter-spacing: 0.3px; }
-/* compact horizontal Wi-Fi card; game card slims down when both show */
-.wifi-card { display: flex; align-items: center; gap: 16px; padding: 14px 18px; }
+/* Wi-Fi QR: bottom-left overlay on the check-in view (same spot the
+   late-arrival QR uses on the board view — they never coexist) */
+.wifi-card {
+  position: absolute; left: 34px; bottom: 28px; z-index: 50;
+  display: flex; align-items: center; gap: 14px; max-width: 320px;
+  background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(14px);
+  border: 1px solid rgba(230, 226, 215, 0.9); border-radius: 18px;
+  padding: 12px 18px 12px 12px; box-shadow: var(--shadow);
+}
 .wifi-card[hidden] { display: none; }
-.wifi-card .qr-box { background: #fff; border: 1px solid var(--hairline); border-radius: 12px; padding: 8px; flex: none; }
+.wifi-card .qr-box { background: #fff; border: 1px solid var(--hairline); border-radius: 12px; padding: 7px; flex: none; }
 .wifi-card .qr-box img, .wifi-card .qr-box canvas { display: block; }
 .wifi-card p { margin: 3px 0 6px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
-.wifi-card .qr-url { margin-top: 0; font-weight: 700; color: var(--muted); }
-.qr-col.with-wifi { gap: 14px; }
-.qr-col.with-wifi .qr-card { padding: 22px 24px 20px; }
-.qr-col.with-wifi .qr-card h2 { font-size: 26px; }
-.qr-col.with-wifi .qr-card p { margin-bottom: 14px; }
-.qr-col.with-wifi .qr-card .qr-box canvas, .qr-col.with-wifi .qr-card .qr-box img { width: 164px !important; height: 164px !important; }
-.qr-col.with-wifi .qr-card .qr-url { margin-top: 10px; }
+.wifi-card .qr-url { margin-top: 0; font-weight: 700; color: var(--muted); word-break: normal; }
 .punish-mini {
   font-size: 13px; line-height: 1.6; border-radius: 16px; padding: 14px 18px;
   background: var(--red-soft); border: 1px solid #ecd3cf; color: #7c3c37;
@@ -385,6 +386,19 @@ svg .lt { animation: twinkle 2.6s ease-in-out infinite; }
   position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
   background: var(--ink); color: #f5f2ea; border-radius: 999px; padding: 11px 24px;
   font-weight: 600; font-size: 14px; z-index: 200; box-shadow: var(--shadow); animation: popin 0.25s;
+}
+
+/* short viewports (many TV browsers report ~720p): scale the QR column down */
+@media (max-height: 840px) {
+  .qr-card .qr-box canvas, .qr-card .qr-box img { width: 24vh !important; height: 24vh !important; }
+  .qr-card { padding: 18px 22px 16px; }
+  .qr-card h2 { font-size: 24px; }
+  .qr-card p { font-size: 13px; margin-bottom: 12px; }
+  .qr-card .qr-url { margin-top: 8px; }
+  .qr-col { gap: 12px; width: 340px; }
+  .punish-mini { font-size: 12px; padding: 10px 14px; }
+  .wifi-card { transform: scale(0.9); transform-origin: bottom left; }
+  .tree-legend { padding-left: 290px; } /* clear the Wi-Fi overlay */
 }
 
 @media (max-width: 900px) {

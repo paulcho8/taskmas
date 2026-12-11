@@ -28,18 +28,24 @@ const esc = (s) =>
    localStorage (set it by opening wifi.html once in the TV browser) — the
    password never leaves this device. */
 let wifiPayloadShown = "";
+let wifiOK = false;
+
+// one place decides which corner overlays are visible
+function updateOverlays() {
+  const playing = phase() === "playing";
+  $("qr-mini").hidden = !(playing && view === "board");
+  $("wifi-card").hidden = !(playing && view === "checkin" && wifiOK);
+}
+
 function renderWifiCard() {
   let cfg = null;
   try { cfg = JSON.parse(localStorage.getItem("taskmas:wifiCard")); } catch (_) {}
-  const card = $("wifi-card");
-  const col = document.querySelector(".qr-col");
   if (!cfg || !cfg.ssid || !cfg.ssid.trim()) {
-    card.hidden = true;
-    col?.classList.remove("with-wifi");
+    wifiOK = false;
     wifiPayloadShown = "";
+    updateOverlays();
     return;
   }
-  col?.classList.add("with-wifi");
   const escW = (s) => String(s).replace(/([\\;,:"'])/g, "\\$1");
   const payload = cfg.sec === "nopass"
     ? `WIFI:T:nopass;S:${escW(cfg.ssid)};;`
@@ -51,9 +57,10 @@ function renderWifiCard() {
   }
   $("wifi-ssid").textContent =
     cfg.ssid + (cfg.showpw === "yes" && cfg.sec !== "nopass" && cfg.pass ? ` · ${cfg.pass}` : "");
-  card.hidden = false;
+  wifiOK = true;
+  updateOverlays();
 }
-renderWifiCard();
+// initial render happens in the boot section (phase() isn't defined yet here)
 addEventListener("storage", (e) => { if (e.key === "taskmas:wifiCard") renderWifiCard(); });
 
 const guestUrl = new URL("guest.html", location.href.split("?")[0]).href;
@@ -201,7 +208,7 @@ function setView(v) {
   }
   $("view-checkin").classList.toggle("active", view === "checkin");
   $("view-board").classList.toggle("active", view === "board");
-  $("qr-mini").hidden = !(view === "board" && phase() === "playing");
+  updateOverlays();
   $("next-view-label").textContent = view === "checkin" ? "Leaderboard in" : "Check-in in";
   switchAt = Date.now() + viewDuration();
 }
@@ -211,7 +218,7 @@ setInterval(() => {
   if (phase() !== "playing") {
     if (view !== "board") setView("board");
     switchAt = Date.now() + viewDuration(); // so Resume missions restarts the cycle
-    $("qr-mini").hidden = true;
+    updateOverlays();
     $("next-view-label").textContent =
       { review: "Review round", guessing: "Guessing round", final: "Final results" }[phase()] || "—";
     $("countdown").textContent = "—";
@@ -226,13 +233,13 @@ setInterval(() => {
     $("next-view-label").textContent = "Host controlled";
     $("countdown").textContent = "—";
     $("ring-prog").style.strokeDashoffset = 0;
-    $("qr-mini").hidden = view !== "board";
+    updateOverlays();
     return;
   }
   // keep label + QR visibility honest even when the phase or durations
   // changed without a view flip (e.g. Resume missions from the endgame)
   $("next-view-label").textContent = view === "checkin" ? "Leaderboard in" : "Check-in in";
-  $("qr-mini").hidden = view !== "board";
+  updateOverlays();
   const total = viewDuration();
   let left = switchAt - Date.now();
   if (left > total) {
@@ -414,3 +421,4 @@ store.onChange((data) => {
   renderAll();
 });
 setView("checkin");
+renderWifiCard();

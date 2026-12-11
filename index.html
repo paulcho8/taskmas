@@ -37,14 +37,6 @@
           </div>
         </div>
         <div class="qr-col">
-          <div class="card wifi-card" id="wifi-card" hidden>
-            <div class="qr-box"><div id="qr-wifi"></div></div>
-            <div class="wc-meta">
-              <div class="eyebrow">Step 1 — Wi-Fi</div>
-              <p>Camera-scan to join<br/>the network.</p>
-              <div class="qr-url" id="wifi-ssid"></div>
-            </div>
-          </div>
           <div class="card qr-card">
             <div class="eyebrow">Join the game</div>
             <h2>Scan to check in</h2>
@@ -67,6 +59,16 @@
           <div class="board-foot" id="board-foot"></div>
         </div>
       </section>
+    </div>
+
+    <!-- Wi-Fi QR overlay, shown on the check-in view when configured -->
+    <div class="wifi-card" id="wifi-card" hidden>
+      <div class="qr-box"><div id="qr-wifi"></div></div>
+      <div class="wc-meta">
+        <div class="eyebrow">Join the Wi-Fi</div>
+        <p>Camera-scan to join<br/>the network.</p>
+        <div class="qr-url" id="wifi-ssid"></div>
+      </div>
     </div>
 
     <!-- late-arrival QR, shown on the leaderboard view -->
