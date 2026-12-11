@@ -62,11 +62,11 @@ function renderEnterInitials() {
     const raw = input.value.trim();
     if (!raw) return;
     const val = raw.toLowerCase();
-    // match the stored name, or its first word, case-insensitively
-    const match = guests.find((g) => {
-      const n = String(g.name || "").trim().toLowerCase();
-      return n === val || n.split(/\s+/)[0] === val;
-    });
+    // exact match on the full stored name only (case-insensitive) —
+    // no initials, no partial matches
+    const match = guests.find(
+      (g) => String(g.name || "").trim().toLowerCase() === val
+    );
     if (!match) {
       checkinError = `No guest named “${raw}” — double-check with your host.`;
       render();
