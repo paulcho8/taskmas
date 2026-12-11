@@ -50,12 +50,14 @@ async function firebaseBackend() {
 
   let guests = [];
   let settings = { ...DEFAULT_SETTINGS };
+  let ready = false; // true once the first real guests snapshot has arrived
   const listeners = new Set();
   const emit = () =>
-    listeners.forEach((cb) => cb({ guests: [...guests], settings: { ...settings } }));
+    listeners.forEach((cb) => cb({ guests: [...guests], settings: { ...settings }, ready }));
 
   onSnapshot(guestsCol, (snap) => {
     guests = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    ready = true;
     emit();
   });
   onSnapshot(settingsRef, (snap) => {
@@ -67,7 +69,7 @@ async function firebaseBackend() {
     demo: false,
     onChange(cb) {
       listeners.add(cb);
-      cb({ guests: [...guests], settings: { ...settings } });
+      cb({ guests: [...guests], settings: { ...settings }, ready });
       return () => listeners.delete(cb);
     },
     async addGuest(name, task) {
@@ -115,6 +117,7 @@ function demoBackend() {
   const shape = (db) => ({
     guests: Object.entries(db.guests).map(([id, g]) => ({ id, ...g })),
     settings: { ...DEFAULT_SETTINGS, ...db.settings },
+    ready: true, // localStorage reads are synchronous
   });
   const emit = (db) => listeners.forEach((cb) => cb(shape(db)));
 

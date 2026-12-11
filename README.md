@@ -93,6 +93,11 @@ playlist player directly.
 
 ## Notes & limits
 
+- **Rehearsing with `?demo=1`:** demo mode sandboxes *that browser* — but the QR
+  code shown on a demo TV still points at the real `guest.html`. Anyone who scans
+  it during a rehearsal writes to the production database, so don't let guests
+  scan a demo-mode screen.
+
 - **Security is party-grade, not bank-grade**: the admin PIN is a courtesy lock and
   Firestore test-mode rules are open. Totally fine for one evening with friends;
   don't reuse this project for anything sensitive. If you want slightly tighter

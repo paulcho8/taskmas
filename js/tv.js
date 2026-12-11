@@ -148,8 +148,17 @@ setInterval(() => {
     $("ring-prog").style.strokeDashoffset = 0;
     return;
   }
+  // keep label + QR visibility honest even when the phase or durations
+  // changed without a view flip (e.g. Resume missions from the endgame)
+  $("next-view-label").textContent = view === "checkin" ? "Leaderboard in" : "Check-in in";
+  $("qr-mini").hidden = view !== "board";
   const total = viewDuration();
-  const left = switchAt - Date.now();
+  let left = switchAt - Date.now();
+  if (left > total) {
+    // duration was shortened mid-cycle: restart the cycle with the new length
+    switchAt = Date.now() + total;
+    left = total;
+  }
   if (left <= 0) {
     setView(view === "checkin" ? "board" : "checkin");
     return;
@@ -157,7 +166,7 @@ setInterval(() => {
   const m = Math.floor(left / 60000);
   const s = Math.floor((left % 60000) / 1000);
   $("countdown").textContent = `${m}:${String(s).padStart(2, "0")}`;
-  $("ring-prog").style.strokeDashoffset = (100.5 * (1 - left / total)).toFixed(1);
+  $("ring-prog").style.strokeDashoffset = Math.max(0, 100.5 * (1 - left / total)).toFixed(1);
 }, 250);
 
 addEventListener("keydown", (e) => {

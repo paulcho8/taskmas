@@ -69,6 +69,7 @@ h1, h2, h3, .serif { font-family: var(--serif); font-weight: 700; letter-spacing
   text-align: center; font-size: 12.5px; font-weight: 600; padding: 7px 10px; letter-spacing: 0.2px;
 }
 body.has-demo { padding-top: 32px; }
+body.has-demo .tv { height: calc(100vh - 32px); }
 
 #snow { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
 
@@ -206,9 +207,10 @@ body.has-demo { padding-top: 32px; }
 @keyframes fadein { from { opacity: 0; transform: translateY(10px); } }
 
 /* tree */
-.tree-col { flex: 1.5; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
-#tree { width: 100%; display: flex; justify-content: center; }
-.tree-col svg { height: min(76vh, 850px); max-width: 100%; display: block; filter: drop-shadow(0 30px 40px rgba(35, 60, 45, 0.18)); }
+.tree-col { flex: 1.5; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
+/* the scene fills the space BELOW the header — never overlaps it */
+#tree { width: 100%; flex: 1 1 0; min-height: 0; display: flex; justify-content: center; align-items: center; }
+.tree-col svg { height: 100%; max-width: 100%; display: block; filter: drop-shadow(0 30px 40px rgba(35, 60, 45, 0.18)); }
 .tree-legend { margin-top: 10px; color: var(--muted); font-size: 13.5px; font-weight: 600; letter-spacing: 0.4px; display: flex; gap: 26px; }
 .tree-legend .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
 .tree-legend .dot.fill { background: linear-gradient(135deg, #c25a51 0%, #c25a51 33%, #3e6d51 33%, #3e6d51 66%, #d0a84f 66%); }
@@ -293,7 +295,7 @@ svg .lt { animation: twinkle 2.6s ease-in-out infinite; }
 .gear:hover { opacity: 0.9; }
 
 /* late-arrival QR on the leaderboard view */
-.qr-mini[hidden] { display: none; }
+.qr-mini[hidden], .music[hidden] { display: none; }
 .qr-mini {
   position: absolute; left: 34px; bottom: 28px; z-index: 50;
   display: flex; align-items: center; gap: 14px; max-width: 300px;
@@ -357,6 +359,9 @@ svg .lt { animation: twinkle 2.6s ease-in-out infinite; }
 
 @media (max-width: 900px) {
   .tv { height: auto; min-height: 100vh; overflow: auto; }
+  #tree { flex: none; }
+  .tree-col svg { height: 56vh; }
+  .addrow { flex-wrap: wrap; }
   .tv-header { padding: 20px 20px 0; }
   .tv-main { flex-direction: column; padding: 8px 18px 130px; }
   .view.active { flex-direction: column; }

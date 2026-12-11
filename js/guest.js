@@ -11,6 +11,7 @@ let pendingSheet = null;
 let confirmTarget = null; // guest matched by name, awaiting "Check in" tap
 let checkinError = "";
 let lastTyped = ""; // survives the confirm screen so "go back" keeps the name
+let justCheckedInAt = 0; // grace window so our own check-in write can land
 
 startSnow(40);
 if (isDemo) {
@@ -33,6 +34,19 @@ let hideTimer = null;
 
 function render() {
   const my = me();
+  // host hit Un-check-in: this device is signed out (small grace window so
+  // our own just-submitted check-in write isn't mistaken for a reset)
+  if (
+    my && !my.checkedIn &&
+    (settings.phase || "playing") === "playing" &&
+    Date.now() - justCheckedInAt > 5000
+  ) {
+    localStorage.removeItem(ME_KEY);
+    confirmTarget = null;
+    checkinError = "The host reset your check-in — enter your name to rejoin.";
+    renderEnterInitials();
+    return;
+  }
   if (my) {
     if (settings.phase === "guessing") renderGuessing(my);
     else if (settings.phase === "final") renderFinal(my);
@@ -122,6 +136,7 @@ function renderConfirm(g) {
     }
     localStorage.setItem(ME_KEY, g.id);
     confirmTarget = null;
+    justCheckedInAt = Date.now();
     await store.updateGuest(g.id, { checkedIn: true, checkedInAt: Date.now() });
     window.confetti?.({ particleCount: 90, spread: 75, origin: { y: 0.6 }, colors: ["#b08a3c", "#ffffff", "#234b35", "#e8d9b0"] });
     render();

@@ -3,7 +3,7 @@ import { randomTask } from "./tasks.js";
 import { isDemo } from "./config.js";
 
 const app = document.getElementById("app");
-let store, guests = [], settings = {};
+let store, guests = [], settings = {}, storeReady = false;
 let unlocked = sessionStorage.getItem("taskmas:admin") === "1";
 
 if (isDemo) {
@@ -29,6 +29,8 @@ function toast(msg) {
 
 /* ── PIN gate ───────────────────────────────────────────── */
 function renderGate() {
+  const pinVal = document.getElementById("pin")?.value ?? "";
+  const pinHadFocus = document.activeElement?.id === "pin";
   app.innerHTML = `
     <div class="pin-gate card">
       <h1 style="margin:0">Admin</h1>
@@ -46,12 +48,22 @@ function renderGate() {
   };
   document.getElementById("go").addEventListener("click", tryUnlock);
   document.getElementById("pin").addEventListener("keydown", (e) => e.key === "Enter" && tryUnlock());
+  const pin = document.getElementById("pin");
+  pin.value = pinVal; // survive re-renders from remote data changes
+  if (pinHadFocus) pin.focus();
 }
 
 /* ── main panel ─────────────────────────────────────────── */
 function render() {
   if (!unlocked) return renderGate();
-  const activeId = document.activeElement?.dataset?.focusKey;
+  // remote changes re-render constantly during a party — carry the host's
+  // in-progress typing across the rebuild
+  const activeEl = document.activeElement;
+  const activeId = activeEl?.dataset?.focusKey;
+  const activeVal = activeId && "value" in (activeEl || {}) ? activeEl.value : null;
+  const draftNew = document.getElementById("new-name")?.value ?? "";
+  const draftBulk = document.getElementById("bulk-names")?.value ?? "";
+  const bulkOpen = !!document.getElementById("bulk") && !document.getElementById("bulk").hidden;
 
   // guests check in by first name, so duplicate first names break check-in
   const nameCount = {};
@@ -109,7 +121,7 @@ function render() {
 
   const demo = localDemoData();
   const importCard =
-    !isDemo && guests.length === 0 && demo
+    !isDemo && storeReady && guests.length === 0 && demo
       ? `<div class="card" style="border-color:var(--gold);margin-bottom:16px">
           <b>Found ${demo.guests.length} guest${demo.guests.length === 1 ? "" : "s"} saved in this browser from demo mode.</b>
           <p style="color:var(--muted);font-size:13.5px;margin:6px 0 12px">Import them (tasks, check-ins and points included) into Firebase so every device sees them?</p>
@@ -181,10 +193,19 @@ function render() {
       TV page: <a style="color:var(--gold)" href="index.html">index.html</a> ·
       Guest page: <a style="color:var(--gold)" href="guest.html">guest.html</a></p>`;
 
-  // restore focus (re-render happens on every remote change)
+  // restore drafts + focus (re-render happens on every remote change)
+  const newEl = document.getElementById("new-name");
+  if (newEl && draftNew) newEl.value = draftNew;
+  const bulkEl = document.getElementById("bulk-names");
+  if (bulkEl && draftBulk) bulkEl.value = draftBulk;
+  if (bulkOpen) { const b = document.getElementById("bulk"); if (b) b.hidden = false; }
   if (activeId) {
     const el = app.querySelector(`[data-focus-key="${activeId}"]`);
-    if (el) { el.focus(); if (el.setSelectionRange && el.type !== "number") { const n = el.value.length; el.setSelectionRange(n, n); } }
+    if (el) {
+      if (activeVal != null && "value" in el && el.value !== activeVal) el.value = activeVal;
+      el.focus();
+      if (el.setSelectionRange && el.type !== "number") { const n = el.value.length; el.setSelectionRange(n, n); }
+    }
   }
 
   wire();
@@ -219,9 +240,14 @@ function wire() {
   $("import-demo")?.addEventListener("click", async () => {
     const d = localDemoData();
     if (!d) return;
+    if (!storeReady || guests.length > 0) {
+      toast("The live database already has guests — import cancelled.");
+      return;
+    }
     if (!confirm(`Import ${d.guests.length} guests and settings from this browser's demo data into Firebase?`)) return;
     await store.importGuests(d.guests);
-    const { phase: _p, ...rest } = d.settings;
+    // never let demo data overwrite the live PIN or game phase
+    const { phase: _p, adminPin: _a, ...rest } = d.settings;
     await store.updateSettings(rest);
     toast(`Imported ${d.guests.length} guests ✓`);
   });
@@ -237,7 +263,14 @@ function wire() {
   $("bulk-toggle").addEventListener("click", () => ($("bulk").hidden = !$("bulk").hidden));
   $("bulk-add").addEventListener("click", async () => {
     const names = $("bulk-names").value.split("\n").map((s) => s.trim()).filter(Boolean);
-    for (const n of names) await store.addGuest(n, randomTask(currentTasks()));
+    // track dealt missions locally: the remote snapshot can lag the loop
+    const used = currentTasks();
+    for (const n of names) {
+      const t = randomTask(used);
+      used.push(t);
+      await store.addGuest(n, t);
+    }
+    $("bulk-names").value = "";
     toast(`Added ${names.length} guests 🎄`);
   });
 
@@ -320,5 +353,6 @@ store = await getStore();
 store.onChange((data) => {
   guests = data.guests;
   settings = data.settings;
+  storeReady = data.ready !== false;
   render();
 });
