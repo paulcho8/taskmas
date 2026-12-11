@@ -245,16 +245,18 @@ function wire() {
     toast("Review round started 🔍");
   });
   const reviewCount = () => guests.filter((g) => g.checkedIn).length;
+  // clamp first: a stored index can go stale (guest removed/un-checked-in)
+  const reviewClamped = (M) => Math.min(Math.max(0, settings.reviewIndex || 0), M - 1);
   $("rv-next")?.addEventListener("click", () => {
     const M = reviewCount();
     if (!M) return;
-    const next = (settings.reviewIndex || 0) + 1;
+    const next = reviewClamped(M) + 1;
     store.updateSettings({ reviewIndex: next >= M ? 0 : next });
   });
   $("rv-prev")?.addEventListener("click", () => {
     const M = reviewCount();
     if (!M) return;
-    const prev = (settings.reviewIndex || 0) - 1;
+    const prev = reviewClamped(M) - 1;
     store.updateSettings({ reviewIndex: prev < 0 ? M - 1 : prev });
   });
   $("ph-end")?.addEventListener("click", async () => {

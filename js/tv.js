@@ -182,6 +182,7 @@ setInterval(() => {
   // endgame pins the leaderboard: no rotation, no countdown
   if (phase() !== "playing") {
     if (view !== "board") setView("board");
+    switchAt = Date.now() + viewDuration(); // so Resume missions restarts the cycle
     $("qr-mini").hidden = true;
     $("next-view-label").textContent =
       { review: "Review round", guessing: "Guessing round", final: "Final results" }[phase()] || "—";
