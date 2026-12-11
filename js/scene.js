@@ -19,7 +19,7 @@ const PALETTES = [
 function stocking(hx, hy, s, g, idx) {
   let name = String(g.name || "").trim().split(/\s+/)[0];
   if (name.length > 10) name = name.slice(0, 9) + "…";
-  const fs = Math.max(8.5, Math.min(15.5, 62 / (0.62 * Math.max(name.length, 3))));
+  const fs = Math.max(10, Math.min(17.5, 68 / (0.55 * Math.max(name.length, 3))));
   const p = g.checkedIn
     ? PALETTES[idx % PALETTES.length]
     : { body: "#f4f1e8", text: "#999fa3" };
@@ -39,7 +39,7 @@ function stocking(hx, hy, s, g, idx) {
     </g>
     <rect x="28" y="12" width="80" height="28" rx="11" fill="url(#fur)" stroke="#e8e2d3" stroke-width="1"/>
     ${[38, 52, 66, 80, 94].map((x, j) => `<circle cx="${x}" cy="${40 + (j % 2 ? 1.5 : 0)}" r="6.5" fill="url(#fur)"/>`).join("")}
-    <text x="68" y="78" text-anchor="middle" font-family="Pacifico, cursive" font-weight="400" font-size="${fs.toFixed(1)}" fill="${p.text}">${esc(name)}</text>
+    <text x="68" y="78" text-anchor="middle" font-family="'Dancing Script', cursive" font-weight="600" font-size="${fs.toFixed(1)}" fill="${p.text}">${esc(name)}</text>
   </g>`;
 }
 

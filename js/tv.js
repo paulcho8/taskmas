@@ -202,10 +202,10 @@ function initWebPlayback() {
 function playHereControl() {
   if (sdkStatus === "ready" && sdkDeviceId)
     return playingHere
-      ? `<span class="tvtag on">📺 this TV</span>`
+      ? `<span class="tvtag on">📺 Playing on this TV</span>`
       : `<button class="link" id="sp-here" title="Make this TV the Spotify speaker">▶ Play here</button>`;
   if (sdkStatus === "premium-required")
-    return `<span class="tvtag" title="Spotify Premium is required to play audio through the browser">display only</span>`;
+    return `<span class="tvtag" title="Spotify Premium is required to play audio through the browser">Display only</span>`;
   return "";
 }
 

@@ -10,6 +10,7 @@ let store, guests = [], settings = {};
 let pendingSheet = null;
 let confirmTarget = null; // guest matched by name, awaiting "Check in" tap
 let checkinError = "";
+let lastTyped = ""; // survives the confirm screen so "go back" keeps the name
 
 startSnow(40);
 if (isDemo) {
@@ -36,9 +37,18 @@ function render() {
     if (settings.phase === "guessing") renderGuessing(my);
     else if (settings.phase === "final") renderFinal(my);
     else renderMission(my);
-  } else if (confirmTarget && guests.some((g) => g.id === confirmTarget.id && !g.checkedIn))
-    renderConfirm(guests.find((g) => g.id === confirmTarget.id));
-  else renderEnterInitials();
+  } else if (confirmTarget) {
+    const t = guests.find((g) => g.id === confirmTarget.id);
+    if (t && !t.checkedIn) renderConfirm(t);
+    else {
+      // target vanished or got checked in elsewhere mid-confirm: say so
+      checkinError = t
+        ? `${t.name} just checked in on another device. If that's you, ask the host to reset your check-in.`
+        : "That guest was removed by the host.";
+      confirmTarget = null;
+      renderEnterInitials();
+    }
+  } else renderEnterInitials();
 }
 
 /* ── check-in: first name ─────────────────────────────────── */
@@ -46,13 +56,13 @@ function renderEnterInitials() {
   confirmTarget = null;
   subtitle.textContent = "Check in to receive your mission";
   const prevEl = document.getElementById("initials");
-  const prev = prevEl?.value ?? "";
+  const prev = prevEl?.value ?? lastTyped;
   const hadFocus = document.activeElement === prevEl;
   screen.innerHTML = `
     <div class="card checkin-card">
       <div class="snowflake">❄</div>
-      <h2>What's your first name?</h2>
-      <p>Type your first name, just like<br/>on the invite list.</p>
+      <h2>What's your name?</h2>
+      <p>Type your name exactly as it appears<br/>on the party list.</p>
       <input class="initials-input" id="initials" maxlength="24" autocomplete="off"
              autocapitalize="words" spellcheck="false" placeholder="e.g. Noelle" value="${esc(prev)}" />
       <div class="checkin-err" id="err">${esc(checkinError)}</div>
@@ -63,6 +73,7 @@ function renderEnterInitials() {
   const submit = () => {
     checkinError = "";
     const raw = input.value.trim();
+    lastTyped = raw;
     if (!raw) return;
     const val = raw.toLowerCase();
     // exact match on the full stored name only (case-insensitive) —
@@ -71,7 +82,7 @@ function renderEnterInitials() {
       (g) => String(g.name || "").trim().toLowerCase() === val
     );
     if (!match) {
-      checkinError = `No guest named “${raw}” — double-check with your host.`;
+      checkinError = `No guest named “${raw}” — type it exactly as on the list, or check with your host.`;
       render();
       return;
     }
@@ -146,8 +157,9 @@ function renderMission(my) {
            Tap to reveal — make sure nobody's peeking.</div>`}
     </button>`;
 
+  // only guests who are actually at the party can earn you a point
   const others = [...guests]
-    .filter((g) => g.id !== my.id)
+    .filter((g) => g.id !== my.id && g.checkedIn)
     .sort((a, b) => a.name.localeCompare(b.name));
   const chips = others.map((g) => {
     const claimed = !!(my.claims || {})[g.id];
@@ -209,7 +221,10 @@ function renderGuessing(my) {
   const targets = guests
     .filter((g) => g.id !== my.id && g.checkedIn)
     .sort((a, b) => a.name.localeCompare(b.name));
-  const taskOptions = [...new Set(guests.filter((g) => g.checkedIn).map((g) => g.task))].sort();
+  // your own mission is no mystery to you — leave it out of the dropdowns
+  const taskOptions = [...new Set(
+    guests.filter((g) => g.checkedIn && g.id !== my.id).map((g) => g.task)
+  )].sort();
 
   const rows = targets.map((t) => {
     const chosen = guessDraft[t.id] || "";

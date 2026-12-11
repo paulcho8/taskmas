@@ -293,6 +293,7 @@ svg .lt { animation: twinkle 2.6s ease-in-out infinite; }
 .gear:hover { opacity: 0.9; }
 
 /* late-arrival QR on the leaderboard view */
+.qr-mini[hidden] { display: none; }
 .qr-mini {
   position: absolute; left: 34px; bottom: 28px; z-index: 50;
   display: flex; align-items: center; gap: 14px; max-width: 300px;
