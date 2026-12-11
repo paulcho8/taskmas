@@ -3,7 +3,7 @@
 import { firebaseConfig, isDemo } from "./config.js";
 
 export const DEFAULT_SETTINGS = {
-  partyName: "Christmas Party",
+  partyName: "Friendsmas 2026",
   rotationSec: 300, // seconds between TV view switches
   musicMode: "spotify", // 'spotify' | 'youtube' | 'off'
   youtubePlaylist: "",

@@ -25,7 +25,10 @@ const esc = (s) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const me = () => guests.find((g) => g.id === localStorage.getItem(ME_KEY));
-const revealKey = (id) => `taskmas:revealed:${id}`;
+
+// Mission stays opaque; tap to reveal, tap again to hide, auto-hides after 15s.
+let missionOpen = false;
+let hideTimer = null;
 
 function render() {
   const my = me();
@@ -99,7 +102,6 @@ function renderConfirm(g) {
       return;
     }
     localStorage.setItem(ME_KEY, g.id);
-    localStorage.removeItem(revealKey(g.id));
     confirmTarget = null;
     await store.updateGuest(g.id, { checkedIn: true, checkedInAt: Date.now() });
     window.confetti?.({ particleCount: 90, spread: 75, origin: { y: 0.6 }, colors: ["#b08a3c", "#ffffff", "#234b35", "#e8d9b0"] });
@@ -115,19 +117,24 @@ function renderConfirm(g) {
 /* ── mission screen ─────────────────────────────────────── */
 function renderMission(my) {
   subtitle.textContent = `Welcome, ${my.name}`;
-  const revealed = localStorage.getItem(revealKey(my.id)) === "1";
   const myPts = points(my);
   const rank =
     [...guests].sort((a, b) => points(b) - points(a)).findIndex((g) => g.id === my.id) + 1;
 
-  const giftHtml = revealed
-    ? taskCardHtml(my)
-    : `<div class="gift-stage">
-        <button class="gift" id="gift" aria-label="Open your gift to reveal your secret mission">
-          <span class="bow"></span><div class="lid"></div><div class="box"></div>
-        </button>
-        <div class="gift-hint">Tap the gift to reveal your secret mission…</div>
-      </div>`;
+  const missionHtml = `
+    <button class="mission-card ${missionOpen ? "open" : ""}" id="mission-toggle" aria-expanded="${missionOpen}">
+      <div class="mc-top">
+        <span class="eyebrow">Your secret mission</span>
+        <span class="mc-hint">${missionOpen ? "Tap to hide" : "Tap to reveal"}</span>
+      </div>
+      ${missionOpen
+        ? `<div class="task-text">${esc(my.task)}</div>
+           <div class="fine-print">Each guest who falls for it = 1 point (max one point per guest).
+           Don't get caught — if they figure out it's your mission, no point for you.
+           This hides itself again in a few seconds.</div>`
+        : `<div class="mc-closed"><span class="mc-ico">🎁</span>
+           Tap to reveal — make sure nobody's peeking.</div>`}
+    </button>`;
 
   const others = [...guests]
     .filter((g) => g.id !== my.id)
@@ -138,7 +145,7 @@ function renderMission(my) {
   }).join("");
 
   screen.innerHTML = `
-    ${giftHtml}
+    ${missionHtml}
     <div class="punish"><b>The stakes —</b> ${esc(settings.punishment || "")}</div>
     <div class="score-row">
       <h2>Score a point</h2>
@@ -150,14 +157,11 @@ function renderMission(my) {
     <div class="victims">${chips || `<span style="color:var(--muted)">No other guests yet…</span>`}</div>
     <div class="switch-link">Not ${esc(my.name)}? <a href="#" id="switch">Switch player</a></div>`;
 
-  document.getElementById("gift")?.addEventListener("click", (e) => {
-    const gift = e.currentTarget;
-    gift.classList.add("open");
-    window.confetti?.({ particleCount: 120, spread: 90, origin: { y: 0.45 }, colors: ["#b08a3c", "#ffffff", "#234b35", "#e8d9b0"] });
-    setTimeout(() => {
-      localStorage.setItem(revealKey(my.id), "1");
-      render();
-    }, 700);
+  document.getElementById("mission-toggle")?.addEventListener("click", () => {
+    missionOpen = !missionOpen;
+    clearTimeout(hideTimer);
+    if (missionOpen) hideTimer = setTimeout(() => { missionOpen = false; render(); }, 15000);
+    render();
   });
 
   screen.querySelectorAll(".victim:not(.claimed)").forEach((btn) =>
@@ -188,16 +192,6 @@ function renderMission(my) {
       }
     );
   });
-}
-
-function taskCardHtml(my) {
-  return `<div class="task-card">
-    <div class="eyebrow">Your secret mission</div>
-    <div class="task-text">${esc(my.task)}</div>
-    <div class="fine-print">Each guest who falls for it = 1 point (max one point per guest).
-    Don't get caught — if they figure out it's your mission, no point for you.
-    Keep this screen away from prying eyes.</div>
-  </div>`;
 }
 
 /* ── confirm sheet ──────────────────────────────────────── */
