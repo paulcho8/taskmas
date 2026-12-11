@@ -1,4 +1,4 @@
-import { getStore, points, guessPoints, totalPoints, reviewPlayers as reviewOrderOf } from "./store.js";
+import { getStore, points, guessPoints, totalPoints, reviewPlayers as reviewOrderOf, currentReviewGuest } from "./store.js";
 import { startSnow } from "./snow.js";
 import { isDemo } from "./config.js";
 import * as spotify from "./spotify.js";
@@ -82,13 +82,11 @@ function reviewPlayers() {
 }
 
 function renderReviewTV() {
-  const players = reviewPlayers();
+  const { player: g, index: idx, players } = currentReviewGuest(guests, settings);
   const M = players.length;
-  const idx = Math.min(Math.max(0, settings.reviewIndex || 0), Math.max(0, M - 1));
   const board = $("board");
   board.classList.remove("cols2");
   $("board-eyebrow").textContent = M ? `Review round — case ${idx + 1} of ${M}` : "Review round";
-  const g = players[idx];
   if (!g) {
     $("board-title").textContent = "No players";
     board.innerHTML = `<div class="board-empty">No checked-in players…</div>`;
@@ -223,10 +221,10 @@ setInterval(() => {
 // Space / title-click: flip views while playing, advance cases during review
 function advanceOrFlip() {
   if (phase() === "review" && store) {
-    const M = reviewPlayers().length;
-    if (!M) return;
-    const next = (settings.reviewIndex || 0) + 1;
-    store.updateSettings({ reviewIndex: next >= M ? 0 : next });
+    const { index, players } = currentReviewGuest(guests, settings);
+    if (!players.length) return;
+    const n = (index + 1) % players.length;
+    store.updateSettings({ reviewIndex: n, reviewGuestId: players[n].id });
     return;
   }
   setView(view === "checkin" ? "board" : "checkin");

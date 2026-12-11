@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
   reviewIndex: 0, // which case is on the TV during the review round
   tvView: "auto", // 'auto' rotation | 'checkin' | 'board' pinned by the host
   reviewOrder: [], // case order frozen when the review round starts
+  reviewGuestId: "", // authoritative: WHOSE case is up (never desyncs across screens)
   rotationSec: 300, // how long the TV stays on the check-in view
   boardSec: 60, // how long the TV stays on the leaderboard view
   musicMode: "spotify", // 'spotify' | 'youtube' | 'off'
@@ -51,6 +52,19 @@ export function reviewPlayers(guests, settings) {
     return [...listed, ...rest];
   }
   return [...checked].sort((a, b) => points(b) - points(a) || a.name.localeCompare(b.name));
+}
+
+// The single source of truth for which case is on the TV: the stored guest
+// ID. Every screen resolves the same person regardless of local ordering;
+// the index is only a fallback for state written by older builds.
+export function currentReviewGuest(guests, settings) {
+  const players = reviewPlayers(guests, settings);
+  if (!players.length) return { player: null, index: 0, players };
+  let index = settings?.reviewGuestId
+    ? players.findIndex((g) => g.id === settings.reviewGuestId)
+    : -1;
+  if (index < 0) index = Math.min(Math.max(0, settings?.reviewIndex || 0), players.length - 1);
+  return { player: players[index], index, players };
 }
 // ---------------------------------------------------------------- firebase
 async function firebaseBackend() {

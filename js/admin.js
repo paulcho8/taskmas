@@ -1,4 +1,4 @@
-import { getStore, points, localDemoData, reviewPlayers } from "./store.js";
+import { getStore, points, localDemoData, reviewPlayers, currentReviewGuest } from "./store.js";
 import { randomTask } from "./tasks.js";
 import { isDemo } from "./config.js";
 
@@ -153,9 +153,7 @@ function render() {
       ${phaseButtons}
     </div>
     ${phase === "review" ? (() => {
-      const players = reviewPlayers(guests, settings);
-      const idx = Math.min(Math.max(0, settings.reviewIndex || 0), Math.max(0, players.length - 1));
-      const rv = players[idx];
+      const { player: rv, index: idx, players } = currentReviewGuest(guests, settings);
       if (!rv) return "";
       const pts = points(rv);
       const chips = Object.keys(rv.claims || {}).map((vid) => {
@@ -274,16 +272,15 @@ function wire() {
     // freeze the case order so striking points can't reshuffle mid-argument
     const order = reviewPlayers(guests, { reviewOrder: [] }).map((g) => g.id);
     strikeStack = [];
-    await store.updateSettings({ phase: "review", reviewIndex: 0, reviewOrder: order });
+    await store.updateSettings({ phase: "review", reviewIndex: 0, reviewOrder: order, reviewGuestId: order[0] || "" });
     toast("Review round started 🔍");
   });
   const reviewCount = () => reviewPlayers(guests, settings).length;
 
-  // review case card: strike / undo / quick host adjustments
-  const rvCurrent = () => {
-    const players = reviewPlayers(guests, settings);
-    return players[Math.min(Math.max(0, settings.reviewIndex || 0), Math.max(0, players.length - 1))];
-  };
+  // review case card: strike / undo / quick host adjustments.
+  // Everything keys off the shared reviewGuestId so the admin card and the
+  // TV can never act on different people.
+  const rvCurrent = () => currentReviewGuest(guests, settings).player;
   app.querySelectorAll("[data-rv-strike]").forEach((btn) =>
     btn.addEventListener("click", async () => {
       const rv = rvCurrent();
@@ -309,20 +306,14 @@ function wire() {
     const rv = rvCurrent();
     if (rv) store.updateGuest(rv.id, { bonus: (rv.bonus || 0) + 1 });
   });
-  // clamp first: a stored index can go stale (guest removed/un-checked-in)
-  const reviewClamped = (M) => Math.min(Math.max(0, settings.reviewIndex || 0), M - 1);
-  $("rv-next")?.addEventListener("click", () => {
-    const M = reviewCount();
-    if (!M) return;
-    const next = reviewClamped(M) + 1;
-    store.updateSettings({ reviewIndex: next >= M ? 0 : next });
-  });
-  $("rv-prev")?.addEventListener("click", () => {
-    const M = reviewCount();
-    if (!M) return;
-    const prev = reviewClamped(M) - 1;
-    store.updateSettings({ reviewIndex: prev < 0 ? M - 1 : prev });
-  });
+  const rvStep = (delta) => {
+    const { index, players } = currentReviewGuest(guests, settings);
+    if (!players.length) return;
+    const n = (index + delta + players.length) % players.length;
+    store.updateSettings({ reviewIndex: n, reviewGuestId: players[n].id });
+  };
+  $("rv-next")?.addEventListener("click", () => rvStep(1));
+  $("rv-prev")?.addEventListener("click", () => rvStep(-1));
   $("ph-end")?.addEventListener("click", async () => {
     if (!confirm("Move on to the guessing round? Every guest's phone switches to the guess form."))
       return;
