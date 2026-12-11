@@ -186,8 +186,8 @@ body.has-demo { padding-top: 32px; }
 .tree-col svg { height: min(76vh, 850px); max-width: 100%; display: block; filter: drop-shadow(0 30px 40px rgba(35, 60, 45, 0.18)); }
 .tree-legend { margin-top: 10px; color: var(--muted); font-size: 13.5px; font-weight: 600; letter-spacing: 0.4px; display: flex; gap: 26px; }
 .tree-legend .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
-.tree-legend .dot.gold { background: radial-gradient(circle at 35% 30%, #e8c876, var(--gold)); box-shadow: 0 0 10px rgba(201, 162, 79, 0.75); }
-.tree-legend .dot.frost { background: #fff; border: 1px solid #d9d5c9; }
+.tree-legend .dot.fill { background: linear-gradient(135deg, #c25a51 0%, #c25a51 33%, #3e6d51 33%, #3e6d51 66%, #d0a84f 66%); }
+.tree-legend .dot.frost { background: #f4f1e8; border: 1px solid #d9d5c9; }
 
 svg .lt { animation: twinkle 2.6s ease-in-out infinite; }
 @keyframes twinkle { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
