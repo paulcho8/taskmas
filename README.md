@@ -1,0 +1,80 @@
+# 🎄 Taskmas — Secret Mission Party Game
+
+A Christmas party game: every guest gets a **secret mission** they must get other
+guests to do without being caught. 1 point per guest fooled (max one point from each
+guest). Lowest score at the end gets a punishment — **and picks one other guest to
+share it**.
+
+| Page | URL | Purpose |
+| --- | --- | --- |
+| **TV display** | `index.html` | Rotates between the check-in tree (names on ornaments + QR code) and the leaderboard (with ▲▼ rank movement). Spotify now-playing / YouTube playlist in the corner. |
+| **Guest** | `guest.html` | What the QR code opens: check in, unwrap your gift to reveal your mission, claim points. |
+| **Admin** | `admin.html` | Live edits: add/remove guests, reroll or rewrite tasks, revoke claims, bonus points, settings. Default PIN: `1225`. |
+
+Everything is plain HTML/JS — no build step. Hosted free on GitHub Pages, with
+Firebase Firestore (free tier) for realtime sync between phones and the TV.
+
+---
+
+## 1. Firebase setup (~5 min — required for the real party)
+
+Until you do this, the site runs in **demo mode** (works, but data stays in one browser).
+
+1. Go to <https://console.firebase.google.com> → **Add project** (name it anything,
+   e.g. `taskmas`). Google Analytics: off.
+2. In the project: **Build → Firestore Database → Create database** →
+   **Start in test mode** → pick any US region. (Test mode allows reads/writes for
+   30 days — perfect for a party. Anyone with the URL can write during that window,
+   which is fine for this game.)
+3. Project overview → the **`</>` (Web)** icon → register an app (no hosting needed).
+4. Copy the `firebaseConfig = { ... }` values it shows into **`js/config.js`**,
+   replacing the `PASTE_*` placeholders.
+5. Commit + push. Done — all pages now sync live.
+
+## 2. Spotify now-playing (~5 min, optional)
+
+Shows the track currently playing on **your** Spotify account (keep DJing from your
+phone as usual).
+
+1. Go to <https://developer.spotify.com/dashboard> (log in with your normal Spotify
+   account) → **Create app**.
+   - Name/description: anything.
+   - **Redirect URIs** — add BOTH (replace with your real Pages URL):
+     - `https://YOUR-USER.github.io/taskmas/`
+     - `https://YOUR-USER.github.io/taskmas/index.html`
+   - API used: **Web API**. Save.
+2. Copy the app's **Client ID** (Settings).
+3. On the TV, open the site, click the faint ⚙️ in the bottom-left → option `1` →
+   paste the Client ID → approve the Spotify login that pops up.
+4. Play music from any device on your account — the corner widget updates every 5s.
+
+Prefer YouTube instead? Admin panel → Settings → Music mode: **YouTube playlist** and
+paste a playlist ID (the `list=PL…` part of a playlist URL). The TV then embeds the
+playlist player directly.
+
+## 3. Party night runbook
+
+- **Before guests arrive:** add everyone in `admin.html` (Bulk add). Each guest is
+  auto-dealt a random mission from the 44-task bank. Skim them; 🎲 reroll or edit any.
+- **TV:** open the site root on your TV browser, full-screen it. It flips between
+  check-in and leaderboard every 5 min (configurable). Click the title or press
+  Space to flip early.
+- **Guests:** scan the QR → tap their name → unwrap the gift 🎁 → mission revealed,
+  punishment warning shown. When they fool someone, they tap that person's name to
+  claim the point (honor system — you can revoke bogus claims in admin).
+- **Mid-party tweaks:** everything in admin applies live — task edits appear on the
+  guest's phone within a second.
+- **The finale:** leaderboard shows 👑 for the leader and 💀 for last place. Loser
+  does the punishment and drags one chosen guest down with them.
+
+## Notes & limits
+
+- **Security is party-grade, not bank-grade**: the admin PIN is a courtesy lock and
+  Firestore test-mode rules are open. Totally fine for one evening with friends;
+  don't reuse this project for anything sensitive. If you want slightly tighter
+  rules, see `firestore.rules`.
+- The Spotify connection lives in the TV browser's localStorage (nothing is sent
+  anywhere except to Spotify itself).
+- GitHub Pages deploys on every push in ~30–60 s, but you'll rarely need that —
+  game data (guests/tasks/scores/settings) updates instantly through Firestore
+  without any deploy.

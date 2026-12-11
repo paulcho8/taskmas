@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Taskmas TV</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="tv">
+    <div class="tv-header">
+      <h1 id="party-name">🎄 Christmas Party</h1>
+      <div class="tv-timer">
+        <span id="next-view-label">Leaderboard in</span>
+        <svg class="ring" viewBox="0 0 38 38">
+          <circle class="track" cx="19" cy="19" r="16"></circle>
+          <circle class="prog" id="ring-prog" cx="19" cy="19" r="16"
+                  stroke-dasharray="100.5" stroke-dashoffset="0"></circle>
+        </svg>
+        <span id="countdown">5:00</span>
+      </div>
+    </div>
+
+    <div class="tv-main">
+      <!-- Check-in / tree view -->
+      <section class="view active" id="view-checkin">
+        <div class="tree-col">
+          <div class="tree" id="tree"></div>
+          <div class="tree-legend">
+            <span class="dot gold"></span> checked in
+            <span class="dot green"></span> not here yet
+          </div>
+        </div>
+        <div class="qr-col">
+          <div class="card qr-card">
+            <h2>Scan to play!</h2>
+            <p>Check in &amp; receive your <b>secret mission</b>.<br/>Shhh… 🤫</p>
+            <div class="qr-box"><div id="qr"></div></div>
+            <div class="qr-url" id="qr-url"></div>
+          </div>
+          <div class="punish-mini" id="punish-mini"></div>
+        </div>
+      </section>
+
+      <!-- Leaderboard view -->
+      <section class="view" id="view-board">
+        <div class="board-col">
+          <div class="board" id="board"></div>
+          <div class="board-foot" id="board-foot"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- music corner -->
+    <div class="music" id="music" hidden></div>
+    <div class="music-yt" id="music-yt" hidden></div>
+    <button class="gear" id="gear" title="Music settings">⚙️</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script type="module" src="js/tv.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "taskmas",
+  "private": true,
+  "type": "module",
+  "description": "Christmas secret-mission party game (static site + Firebase)"
+}
