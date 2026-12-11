@@ -4,7 +4,11 @@
 const TOKENS_KEY = "taskmas:spotifyTokens";
 const CLIENT_KEY = "taskmas:spotifyClientId";
 const VERIFIER_KEY = "taskmas:pkceVerifier";
-const SCOPES = "user-read-currently-playing user-read-playback-state";
+// streaming + read-email/private are required by the Web Playback SDK
+// (lets this page act as a Spotify Connect device and play audio);
+// modify-playback lets the "Play here" button transfer playback to the TV.
+const SCOPES =
+  "user-read-currently-playing user-read-playback-state user-modify-playback-state streaming user-read-email user-read-private";
 
 // Canonical form: directory URL with trailing slash, never ".../index.html",
 // so only ONE redirect URI ever needs to be registered in the Spotify app.
@@ -13,7 +17,7 @@ export const redirectUri = () =>
 
 export const getClientId = () => localStorage.getItem(CLIENT_KEY) || "";
 export const setClientId = (id) => localStorage.setItem(CLIENT_KEY, id.trim());
-export const isConnected = () => !!load();
+export const isConnected = () => valid(load());
 export function disconnect() { localStorage.removeItem(TOKENS_KEY); }
 
 function load() {
@@ -25,7 +29,14 @@ function saveTokens(t) {
     access_token: t.access_token,
     refresh_token: t.refresh_token || prev.refresh_token,
     expires_at: Date.now() + (t.expires_in - 60) * 1000,
+    scopes: SCOPES,
   }));
+}
+
+// Tokens granted under an older scope list can't drive the playback SDK;
+// treat them as disconnected so the UI offers a clean re-login.
+function valid(t) {
+  return t && t.scopes === SCOPES;
 }
 
 function b64url(bytes) {
@@ -76,7 +87,7 @@ export async function handleRedirect() {
 
 async function accessToken() {
   const t = load();
-  if (!t) return null;
+  if (!valid(t)) return null;
   if (Date.now() < t.expires_at) return t.access_token;
   const res = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
@@ -90,6 +101,23 @@ async function accessToken() {
   if (!res.ok) { disconnect(); return null; }
   saveTokens(await res.json());
   return load().access_token;
+}
+
+// Fresh token for the Web Playback SDK's getOAuthToken callback.
+export function token() {
+  return accessToken();
+}
+
+// Make the given Connect device (our TV player) the active playback target.
+export async function transferTo(deviceId) {
+  const t = await accessToken();
+  if (!t) return false;
+  const res = await fetch("https://api.spotify.com/v1/me/player", {
+    method: "PUT",
+    headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" },
+    body: JSON.stringify({ device_ids: [deviceId], play: true }),
+  });
+  return res.ok || res.status === 204;
 }
 
 // → { title, artist, art, progress, duration, playing } | null (nothing playing)

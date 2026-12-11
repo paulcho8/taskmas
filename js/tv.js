@@ -135,6 +135,54 @@ $("title-block").addEventListener("click", () => setView(view === "checkin" ? "b
 /* ─────────── music ─────────── */
 let pollTimer = null;
 
+/* Web Playback SDK: makes this page a Spotify Connect device so audio can
+   come out of the TV. Needs Premium + a DRM-capable browser; if either is
+   missing the widget quietly stays display-only. */
+let sdkLoading = false, sdkPlayer = null, sdkDeviceId = null, sdkStatus = "";
+let playingHere = false;
+
+function initWebPlayback() {
+  if (sdkLoading || !spotify.isConnected()) return;
+  sdkLoading = true;
+  window.onSpotifyWebPlaybackSDKReady = () => {
+    sdkPlayer = new Spotify.Player({
+      name: `${settings.partyName || "Friendsmas"} TV`,
+      getOAuthToken: async (cb) => {
+        const t = await spotify.token();
+        if (t) cb(t);
+      },
+      volume: 0.8,
+    });
+    sdkPlayer.addListener("ready", ({ device_id }) => { sdkDeviceId = device_id; sdkStatus = "ready"; });
+    sdkPlayer.addListener("not_ready", () => { sdkDeviceId = null; });
+    sdkPlayer.addListener("account_error", () => { sdkStatus = "premium-required"; });
+    sdkPlayer.addListener("initialization_error", () => { sdkStatus = "unsupported"; });
+    sdkPlayer.addListener("authentication_error", () => { sdkStatus = "auth"; });
+    sdkPlayer.addListener("player_state_changed", (st) => { playingHere = !!st; });
+    sdkPlayer.connect();
+  };
+  const s = document.createElement("script");
+  s.src = "https://sdk.scdn.co/spotify-player.js";
+  document.head.appendChild(s);
+}
+
+function playHereControl() {
+  if (sdkStatus === "ready" && sdkDeviceId)
+    return playingHere
+      ? `<span class="tvtag on">📺 this TV</span>`
+      : `<button class="link" id="sp-here" title="Make this TV the Spotify speaker">▶ Play here</button>`;
+  if (sdkStatus === "premium-required")
+    return `<span class="tvtag" title="Spotify Premium is required to play audio through the browser">display only</span>`;
+  return "";
+}
+
+function wirePlayHere() {
+  document.getElementById("sp-here")?.addEventListener("click", async () => {
+    try { await sdkPlayer?.activateElement?.(); } catch (_) {}
+    await spotify.transferTo(sdkDeviceId);
+  });
+}
+
 function renderMusicMode() {
   const mode = settings.musicMode || "spotify";
   $("music").hidden = mode !== "spotify";
@@ -169,6 +217,7 @@ function startPolling() {
       $("sp-login")?.addEventListener("click", () => spotify.login());
       return;
     }
+    initWebPlayback();
     const np = await spotify.nowPlaying().catch(() => null);
     if (np === undefined) {
       el.innerHTML = `<button class="link" id="sp-login">♫ Reconnect Spotify</button>`;
@@ -177,7 +226,8 @@ function startPolling() {
     }
     if (!np) {
       el.innerHTML = `<div class="meta"><div class="title">♫ Nothing playing</div>
-        <div class="artist">Play something on Spotify…</div></div>`;
+        <div class="artist">Play something on Spotify…</div></div>${playHereControl()}`;
+      wirePlayHere();
       return;
     }
     const pct = np.duration ? Math.min(100, (np.progress / np.duration) * 100) : 0;
@@ -187,7 +237,8 @@ function startPolling() {
         <div class="title">${np.playing ? `<span class="eq"><i></i><i></i><i></i></span>` : "⏸ "}${esc(np.title)}</div>
         <div class="artist">${esc(np.artist)}</div>
         <div class="bar"><i style="width:${pct}%"></i></div>
-      </div>`;
+      </div>${playHereControl()}`;
+    wirePlayHere();
   };
   tick();
   pollTimer = setInterval(tick, 5000);

@@ -51,6 +51,20 @@ phone as usual).
    paste the Client ID → approve the Spotify login that pops up.
 4. Play music from any device on your account — the corner widget updates every 5s.
 
+### Playing audio *through* the TV
+
+Once connected, the TV page also registers itself as a Spotify Connect device
+named "**{party name} TV**" (via the Web Playback SDK). Two ways to use it:
+
+- On the TV widget, click **▶ Play here** — playback transfers to the TV.
+- Or on your phone's Spotify app, open the device picker and choose the TV.
+
+Your phone stays the remote either way (queue, skip, volume). Requirements:
+**Spotify Premium**, and a DRM-capable browser on the TV (Chrome/Edge/Safari —
+a laptop over HDMI, a cast tab, or a Fire TV browser all work; some built-in
+smart-TV browsers can't stream, in which case the widget shows "display only"
+and you just play music from your phone as before).
+
 Prefer YouTube instead? Admin panel → Settings → Music mode: **YouTube playlist** and
 paste a playlist ID (the `list=PL…` part of a playlist URL). The TV then embeds the
 playlist player directly.
