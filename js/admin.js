@@ -1,4 +1,4 @@
-import { getStore, points, initialsOf } from "./store.js";
+import { getStore, points } from "./store.js";
 import { randomTask } from "./tasks.js";
 import { isDemo } from "./config.js";
 
@@ -53,10 +53,11 @@ function render() {
   if (!unlocked) return renderGate();
   const activeId = document.activeElement?.dataset?.focusKey;
 
-  const iniCount = {};
+  // guests check in by first name, so duplicate first names break check-in
+  const nameCount = {};
   for (const g of guests) {
-    const ini = initialsOf(g.name);
-    iniCount[ini] = (iniCount[ini] || 0) + 1;
+    const key = String(g.name || "").trim().split(/\s+/)[0].toLowerCase();
+    nameCount[key] = (nameCount[key] || 0) + 1;
   }
 
   const cards = [...guests]
@@ -70,12 +71,11 @@ function render() {
             <button title="Revoke" data-act="unclaim" data-id="${g.id}" data-vid="${vid}">×</button></span>`;
         })
         .join("");
-      const ini = initialsOf(g.name);
-      const dup = iniCount[ini] > 1;
+      const dup = nameCount[String(g.name || "").trim().split(/\s+/)[0].toLowerCase()] > 1;
       return `<div class="gcard" data-gid="${g.id}">
         <div class="gtop">
           <div class="gname"><input value="${esc(g.name)}" data-act="rename" data-id="${g.id}" data-focus-key="name-${g.id}" />
-            <span class="initials-tag ${dup ? "dup" : ""}" title="${dup ? "Duplicate initials! Guests check in by initials — make these unique." : "Check-in initials"}">${esc(ini)}${dup ? " ⚠" : ""}</span></div>
+            ${dup ? `<span class="initials-tag dup" title="Duplicate name! Guests check in by first name — make these unique (e.g. add a last initial).">duplicate ⚠</span>` : ""}</div>
           <span class="tag ${g.checkedIn ? "in" : "out"}">${g.checkedIn ? "✓ checked in" : "not here"}</span>
           <span class="gpts">${pts} pt${pts === 1 ? "" : "s"}</span>
           <button class="btn secondary mini" data-act="togglein" data-id="${g.id}">${g.checkedIn ? "Un-check-in" : "Check in"}</button>
@@ -98,7 +98,8 @@ function render() {
   app.innerHTML = `
     <h1>Taskmas <span class="amp">Admin</span></h1>
     <p style="color:var(--muted);font-size:13.5px;margin:-14px 0 18px;line-height:1.55">
-      Guests check in by typing their <b>initials</b> (shown on each card — duplicates get flagged red).
+      Guests check in by typing their <b>first name</b> (case-insensitive) — add first names only,
+      and keep them unique (duplicates get flagged red; add a last initial to tell two Alexes apart).
       Once a name is checked in it's locked; if someone loses access, hit <b>Un-check-in</b> and have them check in again.</p>
     <div class="addrow">
       <input id="new-name" placeholder="Guest name…" data-focus-key="new-name" />

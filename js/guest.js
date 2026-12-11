@@ -1,4 +1,4 @@
-import { getStore, points, initialsOf } from "./store.js";
+import { getStore, points } from "./store.js";
 import { startSnow } from "./snow.js";
 import { isDemo } from "./config.js";
 
@@ -8,7 +8,7 @@ const subtitle = document.getElementById("subtitle");
 
 let store, guests = [], settings = {};
 let pendingSheet = null;
-let confirmTarget = null; // guest matched by initials, awaiting "Check in" tap
+let confirmTarget = null; // guest matched by name, awaiting "Check in" tap
 let checkinError = "";
 
 startSnow(40);
@@ -38,7 +38,7 @@ function render() {
   else renderEnterInitials();
 }
 
-/* ── check-in: initials ─────────────────────────────────── */
+/* ── check-in: first name ─────────────────────────────────── */
 function renderEnterInitials() {
   confirmTarget = null;
   subtitle.textContent = "Check in to receive your mission";
@@ -48,22 +48,27 @@ function renderEnterInitials() {
   screen.innerHTML = `
     <div class="card checkin-card">
       <div class="snowflake">❄</div>
-      <h2>Enter your initials</h2>
-      <p>Type the initials of your full name,<br/>just like on the invite list.</p>
-      <input class="initials-input" id="initials" maxlength="4" autocomplete="off"
-             autocapitalize="characters" spellcheck="false" placeholder="AB" value="${esc(prev)}" />
+      <h2>What's your first name?</h2>
+      <p>Type your first name, just like<br/>on the invite list.</p>
+      <input class="initials-input" id="initials" maxlength="24" autocomplete="off"
+             autocapitalize="words" spellcheck="false" placeholder="e.g. Noelle" value="${esc(prev)}" />
       <div class="checkin-err" id="err">${esc(checkinError)}</div>
-      <button class="btn" id="find" style="width:100%;max-width:230px">Find me</button>
+      <button class="btn" id="find" style="width:100%;max-width:260px">Find me</button>
       <div class="checkin-note">Not on the list? Ask your host.</div>
     </div>`;
   const input = document.getElementById("initials");
   const submit = () => {
     checkinError = "";
-    const val = input.value.trim().toUpperCase();
-    if (!val) return;
-    const match = guests.find((g) => initialsOf(g.name) === val);
+    const raw = input.value.trim();
+    if (!raw) return;
+    const val = raw.toLowerCase();
+    // match the stored name, or its first word, case-insensitively
+    const match = guests.find((g) => {
+      const n = String(g.name || "").trim().toLowerCase();
+      return n === val || n.split(/\s+/)[0] === val;
+    });
     if (!match) {
-      checkinError = `No guest found for “${val}” — double-check with your host.`;
+      checkinError = `No guest named “${raw}” — double-check with your host.`;
       render();
       return;
     }

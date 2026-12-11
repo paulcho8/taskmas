@@ -89,11 +89,11 @@ body.has-demo { padding-top: 32px; }
 .checkin-card h2 { font-size: 26px; margin: 10px 0 6px; }
 .checkin-card p { color: var(--muted); font-size: 14.5px; line-height: 1.55; margin: 0 0 20px; }
 .initials-input {
-  width: 100%; max-width: 230px; text-align: center;
-  font-family: var(--serif); font-size: 34px; font-weight: 600; letter-spacing: 10px;
-  text-transform: uppercase; color: var(--ink);
+  width: 100%; max-width: 280px; text-align: center;
+  font-family: var(--serif); font-size: 28px; font-weight: 700; letter-spacing: 1px;
+  text-transform: capitalize; color: var(--ink);
   background: #faf9f5; border: 1.5px solid var(--hairline); border-radius: 16px;
-  padding: 14px 10px 14px 20px; margin-bottom: 16px; outline: none;
+  padding: 13px 14px; margin-bottom: 16px; outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .initials-input:focus { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(176, 138, 60, 0.12); }
