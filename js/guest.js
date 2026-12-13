@@ -9,6 +9,7 @@ const subtitle = document.getElementById("subtitle");
 let store, guests = [], settings = {};
 let pendingSheet = null;
 let confirmTarget = null; // guest matched by name, awaiting "Check in" tap
+let resumeTarget = null; // already-checked-in guest this device may resume as
 let checkinError = "";
 let lastTyped = ""; // survives the confirm screen so "go back" keeps the name
 let justCheckedInAt = 0; // grace window so our own check-in write can land
@@ -55,12 +56,27 @@ function render() {
   } else if (confirmTarget) {
     const t = guests.find((g) => g.id === confirmTarget.id);
     if (t && !t.checkedIn) renderConfirm(t);
-    else {
-      // target vanished or got checked in elsewhere mid-confirm: say so
-      checkinError = t
-        ? `${t.name} just checked in on another device. If that's you, ask the host to reset your check-in.`
-        : "That guest was removed by the host.";
+    else if (t) {
+      // got checked in elsewhere mid-confirm — offer the resume path
       confirmTarget = null;
+      resumeTarget = t;
+      renderResume(t);
+    } else {
+      checkinError = "That guest was removed by the host.";
+      confirmTarget = null;
+      renderEnterInitials();
+    }
+  } else if (resumeTarget) {
+    const t = guests.find((g) => g.id === resumeTarget.id);
+    if (t && t.checkedIn) renderResume(t);
+    else if (t) {
+      // host reset the check-in meanwhile — back to the normal confirm
+      resumeTarget = null;
+      confirmTarget = t;
+      renderConfirm(t);
+    } else {
+      checkinError = "That guest was removed by the host.";
+      resumeTarget = null;
       renderEnterInitials();
     }
   } else renderEnterInitials();
@@ -69,6 +85,7 @@ function render() {
 /* ── check-in: first name ─────────────────────────────────── */
 function renderEnterInitials() {
   confirmTarget = null;
+  resumeTarget = null;
   subtitle.textContent = "Check in to receive your mission";
   const prevEl = document.getElementById("initials");
   const prev = prevEl?.value ?? lastTyped;
@@ -102,7 +119,9 @@ function renderEnterInitials() {
       return;
     }
     if (match.checkedIn) {
-      checkinError = `${match.name} has already checked in. If that's you, ask the host to reset your check-in.`;
+      // phone lost its session (Safari private tab, cleared storage, new
+      // device) — let the guest resume themselves instead of dead-ending
+      resumeTarget = match;
       render();
       return;
     }
@@ -145,6 +164,36 @@ function renderConfirm(g) {
   document.getElementById("back").addEventListener("click", (e) => {
     e.preventDefault();
     confirmTarget = null;
+    render();
+  });
+}
+
+// The guest is already checked in but this device doesn't know them —
+// Safari drops localStorage in private tabs / in-app browsers. Honor-system
+// resume: no host needed, nothing about the check-in record changes.
+function renderResume(g) {
+  subtitle.textContent = "Welcome back?";
+  screen.innerHTML = `
+    <div class="card checkin-card">
+      <div class="eyebrow">Already checked in</div>
+      <div class="confirm-name">${esc(g.name)}</div>
+      <p>${esc(g.name)} checked in earlier. If that's you and your phone
+         just forgot, pick up where you left off — your mission and
+         points are safe.</p>
+      <button class="btn gold" id="resume" style="width:100%;max-width:260px">Yes, it's me — resume</button>
+      <div class="checkin-note">Only resume as yourself — every claim goes on
+        trial in the review round, and the host sees everything.</div>
+      <div class="checkin-note"><a href="#" id="back" style="color:inherit">← Not me, go back</a></div>
+    </div>`;
+  document.getElementById("resume").addEventListener("click", () => {
+    try { localStorage.setItem(ME_KEY, g.id); } catch (_) {}
+    resumeTarget = null;
+    justCheckedInAt = Date.now();
+    render();
+  });
+  document.getElementById("back").addEventListener("click", (e) => {
+    e.preventDefault();
+    resumeTarget = null;
     render();
   });
 }
@@ -216,7 +265,7 @@ function renderMission(my) {
     e.preventDefault();
     openSheet(
       "Switch player?",
-      `This device will forget you're ${esc(my.name)}. Since ${esc(my.name)} is already checked in, you'd need the host to reset that check-in to get back in as them.`,
+      `This device will forget you're ${esc(my.name)}. To get back in as ${esc(my.name)}, type the name again and tap “resume”.`,
       "Switch anyway",
       async () => {
         localStorage.removeItem(ME_KEY);
