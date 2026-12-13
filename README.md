@@ -40,7 +40,7 @@ phone as usual).
    account) → **Create app**.
    - Name/description: anything.
    - **Redirect URI** — add exactly this, **including the trailing slash**:
-     - `https://itspcho.github.io/taskmas/`
+     - `https://paulcho8.github.io/taskmas/`
 
      (Spotify matches the URI character-for-character; without the trailing
      slash you'll get a `redirect_uri not matching configuration` error.
