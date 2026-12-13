@@ -116,18 +116,20 @@ function render() {
     guessing: "Guessing round",
     final: "Final results revealed",
   }[phase];
+  // game flow: playing → guessing → review → final. Guesses lock when the
+  // review starts, because the review discussion reveals everyone's mission.
   const phaseButtons =
     phase === "playing"
-      ? `<button class="btn gold" id="ph-review">🔍 End game — start review round</button>`
-      : phase === "review"
-        ? `<button class="btn secondary" id="rv-prev">◀ Prev</button>
-           <button class="btn" id="rv-next">Next case ▶</button>
-           <button class="btn gold" id="ph-end">🎯 Start guessing round</button>
+      ? `<button class="btn gold" id="ph-guess-start">🎯 End game — start guessing round</button>`
+      : phase === "guessing"
+        ? `<button class="btn gold" id="ph-review">🔍 Lock guesses — start review round</button>
            <button class="btn secondary" id="ph-play">↩ Resume missions</button>`
-        : phase === "guessing"
-          ? `<button class="btn gold" id="ph-final">🏁 Reveal final results</button>
-             <button class="btn secondary" id="ph-play">↩ Resume missions</button>`
-          : `<button class="btn secondary" id="ph-guess">↩ Reopen guessing</button>
+        : phase === "review"
+          ? `<button class="btn secondary" id="rv-prev">◀ Prev</button>
+             <button class="btn" id="rv-next">Next case ▶</button>
+             <button class="btn gold" id="ph-final">🏁 Reveal final results</button>
+             <button class="btn secondary" id="ph-guess">↩ Back to guessing</button>`
+          : `<button class="btn secondary" id="ph-review-back">↩ Reopen review</button>
              <button class="btn secondary" id="ph-play">↩ Resume missions</button>`;
 
   const demo = localDemoData();
@@ -266,8 +268,14 @@ function wire() {
   $("tv-checkin")?.addEventListener("click", () => store.updateSettings({ tvView: "checkin" }));
   $("tv-board")?.addEventListener("click", () => store.updateSettings({ tvView: "board" }));
 
+  $("ph-guess-start")?.addEventListener("click", async () => {
+    if (!confirm("End the mission game and start the GUESSING round? New claims freeze and every guest's phone switches to the guess form. Picks save automatically."))
+      return;
+    await store.updateSettings({ phase: "guessing" });
+    toast("Guessing round started 🎯");
+  });
   $("ph-review")?.addEventListener("click", async () => {
-    if (!confirm("End the mission game and start the REVIEW round? The TV walks through each player's claimed points (missions stay hidden) so the table can dispute them. New claims are frozen."))
+    if (!confirm("Start the REVIEW round? Everyone's current guesses lock in as they are. The TV then walks through each player's claims — and reveals their mission — so the table can dispute points."))
       return;
     // freeze the case order so striking points can't reshuffle mid-argument
     const order = reviewPlayers(guests, { reviewOrder: [] }).map((g) => g.id);
@@ -314,21 +322,20 @@ function wire() {
   };
   $("rv-next")?.addEventListener("click", () => rvStep(1));
   $("rv-prev")?.addEventListener("click", () => rvStep(-1));
-  $("ph-end")?.addEventListener("click", async () => {
-    if (!confirm("Move on to the guessing round? Every guest's phone switches to the guess form."))
-      return;
-    await store.updateSettings({ phase: "guessing" });
-    toast("Guessing round started 🎯");
-  });
   $("ph-final")?.addEventListener("click", async () => {
-    if (!confirm("Reveal final results? Guess points get added to mission points and everyone sees the final tally. Guesses lock."))
+    if (!confirm("Reveal final results? Guess points get added to mission points and everyone sees the final tally."))
       return;
     await store.updateSettings({ phase: "final" });
     toast("Final results revealed 🏁");
   });
   $("ph-guess")?.addEventListener("click", async () => {
+    if (!confirm("Back to guessing? Missions already revealed on the TV stay spoiled — only do this if you started the review too early.")) return;
     await store.updateSettings({ phase: "guessing" });
     toast("Back to guessing");
+  });
+  $("ph-review-back")?.addEventListener("click", async () => {
+    await store.updateSettings({ phase: "review" });
+    toast("Review reopened 🔍");
   });
   $("ph-play")?.addEventListener("click", async () => {
     if (!confirm("Resume the mission game? Saved guesses are kept.")) return;

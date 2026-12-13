@@ -202,7 +202,6 @@ function renderResume(g) {
 function renderMission(my) {
   subtitle.textContent = `Welcome, ${my.name}`;
   guessDraft = null;
-  saveMsg = "";
   const myPts = points(my);
   const rank =
     [...guests].sort((a, b) => points(b) - points(a)).findIndex((g) => g.id === my.id) + 1;
@@ -287,9 +286,9 @@ function renderReview(my) {
     <div class="card" style="padding:22px">
       <div class="eyebrow">Review round</div>
       <p style="color:var(--muted);font-size:14px;line-height:1.6;margin:8px 0 0">
-        Eyes on the TV — it walks through every player's claimed points so the
-        table can dispute them. Missions stay secret. If the group overrules a
-        claim, the host strikes the point live. New claims are closed.</p>
+        Eyes on the TV — it walks through every player's claims and <b>reveals
+        their mission</b> so the table can dispute the points. Your guesses are
+        locked in. If the group overrules a claim, the host strikes it live.</p>
     </div>
     <div class="score-row">
       <h2>Your claims</h2>
@@ -303,8 +302,10 @@ function renderReview(my) {
 }
 
 /* ── endgame: guessing round ────────────────────────────── */
-let guessDraft = null; // local edits survive remote re-renders until saved
-let saveMsg = "";
+// Every pick is written to the store immediately — no Save button, so nobody
+// loses points because they "didn't save" before the host moved on, and a
+// refresh (or another device) restores the picks from the record itself.
+let guessDraft = null; // local edits survive remote re-renders between writes
 
 function renderGuessing(my) {
   subtitle.textContent = "The game is over — time to guess!";
@@ -320,7 +321,14 @@ function renderGuessing(my) {
 
   const rows = targets.map((t) => {
     const chosen = guessDraft[t.id] || "";
+    // a mission assigned to one guest disappears from everyone else's list
+    const usedElsewhere = new Set(
+      Object.entries(guessDraft)
+        .filter(([id]) => id !== t.id)
+        .map(([, task]) => task)
+    );
     const opts = taskOptions
+      .filter((task) => task === chosen || !usedElsewhere.has(task))
       .map((task) => `<option value="${esc(task)}" ${task === chosen ? "selected" : ""}>${esc(task)}</option>`)
       .join("");
     return `<div class="guess-row ${chosen ? "done" : ""}">
@@ -339,35 +347,28 @@ function renderGuessing(my) {
       <p style="color:var(--muted);font-size:14px;line-height:1.6;margin:8px 0 0">
         Everyone had a secret mission all night. Match each guest to the mission
         you think they had — <b>+1 point per correct guess</b>, added to your score
-        at the reveal. You can change your picks until the host reveals results.</p>
+        at the final reveal. Each mission can only be assigned to one guest.
+        Picks save by themselves; change them until the host starts the review.</p>
     </div>
     <div class="guess-list">${rows || `<p style="color:var(--muted)">No other players to guess.</p>`}</div>
-    <button class="btn gold" id="save-guesses" style="width:100%;margin-top:16px">
-      Save my guesses (${picked}/${targets.length})</button>
-    <div style="text-align:center;color:#3e7d58;font-weight:700;font-size:13.5px;min-height:20px;margin-top:10px">${esc(saveMsg)}</div>
+    <div style="text-align:center;color:#3e7d58;font-weight:700;font-size:13.5px;margin-top:14px">
+      ${picked}/${targets.length} picked · saved automatically ✓</div>
     <div class="punish" style="margin-top:6px"><b>The stakes —</b> ${esc(settings.punishment || "")}</div>`;
 
   screen.querySelectorAll(".guess-row select").forEach((sel) =>
     sel.addEventListener("change", () => {
       if (sel.value) guessDraft[sel.dataset.target] = sel.value;
       else delete guessDraft[sel.dataset.target];
-      saveMsg = "";
+      store.updateGuest(my.id, { guesses: { ...guessDraft } });
       render();
     })
   );
-  document.getElementById("save-guesses").addEventListener("click", async () => {
-    await store.updateGuest(my.id, { guesses: { ...guessDraft } });
-    saveMsg = "Guesses saved ✓ (you can still change them)";
-    window.confetti?.({ particleCount: 70, spread: 70, origin: { y: 0.7 }, colors: ["#b08a3c", "#ffffff", "#234b35"] });
-    render();
-  });
 }
 
 /* ── endgame: final results ─────────────────────────────── */
 function renderFinal(my) {
   subtitle.textContent = "Final results 🏁";
   guessDraft = null;
-  saveMsg = "";
 
   const players = guests.filter((g) => g.checkedIn);
   const standings = [...players].sort(

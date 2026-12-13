@@ -115,7 +115,8 @@ function snapshotRanks() {
   localStorage.setItem("taskmas:lastRanks", JSON.stringify(snap));
 }
 
-/* review round: one player in the spotlight, mission hidden, claims on trial */
+/* review round: one player in the spotlight, mission revealed (guesses are
+   already locked), claims on trial */
 function reviewPlayers() {
   return reviewOrderOf(guests, settings);
 }
@@ -142,10 +143,11 @@ function renderReviewTV() {
   const pts = points(g);
   board.innerHTML = `<div class="review-card">
     <div class="rv-pts">${pts} pt${pts === 1 ? "" : "s"} claimed</div>
-    <div class="rv-label">Says the secret mission worked on:</div>
+    <div class="rv-label">The secret mission — revealed:</div>
+    <div class="rv-mission">“${esc(g.task)}”</div>
+    <div class="rv-label">Says it worked on:</div>
     <div class="rv-chips">${chips}</div>
     ${g.bonus ? `<div class="rv-bonus">includes a ${g.bonus > 0 ? "+" : ""}${g.bonus} host adjustment</div>` : ""}
-    <div class="rv-secret">🤫 The mission itself stays secret until the guessing round.</div>
   </div>`;
   $("board-foot").innerHTML = `Deny it! If the table doesn't buy a claim, the host strikes the point live. <b>Space or a click on the title moves to the next case.</b>`;
 }
@@ -190,7 +192,7 @@ function renderBoard() {
     .join("");
   $("board-foot").innerHTML =
     ph === "guessing"
-      ? `🎯 Open your mission page and match every guest to the mission you think they had — <b>+1 point per correct guess</b>. Results reveal soon…`
+      ? `🎯 Open your mission page and match every guest to the mission you think they had — <b>+1 point per correct guess</b>. Picks save automatically; guesses lock when the review round starts…`
       : `<b>The stakes —</b> ${esc(settings.punishment || "")}`;
 }
 
